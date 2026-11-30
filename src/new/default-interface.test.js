@@ -176,3 +176,11 @@ test('a short plan fills the width; a long plan keeps its zoom and scrolls', () 
 	assert.match(gantt, /:disabled="!canZoomIn" @click="zoomIn"/)
 	assert.doesNotMatch(gantt, /this\.dayWidth = /, 'only the chosen zoom is ever set')
 })
+
+test('the Tasks tab has no button out to the Deck app', () => {
+	const tasks = read('./NewTasks.vue')
+	assert.doesNotMatch(tasks, /Open in Deck|openBoard|OpenInNew/)
+	assert.match(tasks, /\{\{ t\('Reload'\) \}\}/, 'Reload stays')
+	// The old interface keeps its own button.
+	assert.match(read('../components/ProjectDeck/DeckBoard.vue'), /t\('Open in Deck'\)/)
+})

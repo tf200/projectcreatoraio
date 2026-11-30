@@ -16,12 +16,6 @@
 					</div>
 				</div>
 				<div class="deck-board__actions">
-					<NcButton type="secondary" @click="openBoard">
-						<template #icon>
-							<OpenInNew :size="18" />
-						</template>
-						{{ t('Open in Deck') }}
-					</NcButton>
 					<NcButton type="secondary" :disabled="loading" @click="reload">
 						<template #icon>
 							<Refresh :size="18" />
