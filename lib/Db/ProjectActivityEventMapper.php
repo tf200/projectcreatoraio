@@ -97,7 +97,7 @@ class ProjectActivityEventMapper extends QBMapper {
 			->setMaxResults($limit);
 
 		if ($source !== null && $source !== '') {
-			$qb->andWhere($qb->expr()->eq('source', $qb->createNamedParameter($source, IQueryBuilder::PARAM_STR)));
+			$qb->andWhere($this->sourceCondition($qb, $source));
 		}
 		if ($excludeSource !== null && $excludeSource !== '') {
 			$qb->andWhere($qb->expr()->neq('source', $qb->createNamedParameter($excludeSource, IQueryBuilder::PARAM_STR)));
@@ -115,6 +115,71 @@ class ProjectActivityEventMapper extends QBMapper {
 				),
 			));
 		}
+
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Event types the Activity tab's topic filters stand for. Notes and
+	 * planning events were recorded with the source "internal" before these
+	 * filters existed, so they are matched by type as well as by source.
+	 */
+	public const TOPIC_EVENT_TYPES = [
+		'notes' => ['note_created', 'note_updated', 'note_deleted', 'project_notes_updated'],
+		'planning' => ['timeline_item_created', 'timeline_item_updated', 'timeline_item_deleted', 'timeline_reordered'],
+	];
+
+	/**
+	 * What a source filter matches: one source, or for a topic (notes,
+	 * planning) its own source plus the older event types it covers.
+	 */
+	private function sourceCondition(IQueryBuilder $qb, string $source): string {
+		$bySource = $qb->expr()->eq('source', $qb->createNamedParameter($source, IQueryBuilder::PARAM_STR));
+		$types = self::TOPIC_EVENT_TYPES[$source] ?? null;
+		if ($types === null) {
+			return (string)$bySource;
+		}
+		return (string)$qb->expr()->orX(
+			$bySource,
+			$qb->expr()->in('event_type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)),
+		);
+	}
+
+	/**
+	 * The newest event of one type by one person in a project, or null.
+	 */
+	public function findLatestByActor(int $projectId, string $eventType, ?string $actorUid): ?ProjectActivityEvent {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('project_id', $qb->createNamedParameter($projectId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('event_type', $qb->createNamedParameter($eventType, IQueryBuilder::PARAM_STR)))
+			->orderBy('occurred_at', 'DESC')
+			->addOrderBy('id', 'DESC')
+			->setMaxResults(1);
+		if ($actorUid === null || $actorUid === '') {
+			$qb->andWhere($qb->expr()->isNull('actor_uid'));
+		} else {
+			$qb->andWhere($qb->expr()->eq('actor_uid', $qb->createNamedParameter($actorUid, IQueryBuilder::PARAM_STR)));
+		}
+
+		return $this->findEntities($qb)[0] ?? null;
+	}
+
+	/**
+	 * A project's newest events from one source, newest first.
+	 *
+	 * @return ProjectActivityEvent[]
+	 */
+	public function findRecentBySource(int $projectId, string $source, int $limit = 100): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('project_id', $qb->createNamedParameter($projectId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('source', $qb->createNamedParameter($source, IQueryBuilder::PARAM_STR)))
+			->orderBy('occurred_at', 'DESC')
+			->addOrderBy('id', 'DESC')
+			->setMaxResults($limit);
 
 		return $this->findEntities($qb);
 	}

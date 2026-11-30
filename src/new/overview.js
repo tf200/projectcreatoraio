@@ -51,17 +51,26 @@ const EVENT_LABELS = {
  talk_participant_added: () => t('talk participant added'), talk_participant_removed: () => t('talk participant removed'), talk_call_started: () => t('talk call started'), talk_call_ended: () => t('talk call ended'),
  talk_room_updated: () => t('talk room updated'), talk_reaction_added: () => t('talk reaction added'), talk_reaction_removed: () => t('talk reaction removed'), talk_user_joined: () => t('talk user joined'),
  whiteboard_updated: () => t('whiteboard updated'),
+ planning_updated: () => t('planning changed'), task_rescheduled: () => t('task moved'),
+ scenario_saved: () => t('scenario saved'), scenario_updated: () => t('scenario changed'), scenario_deleted: () => t('scenario deleted'),
+ meeting_created: () => t('meeting scheduled'), meeting_updated: () => t('meeting changed'), meeting_deleted: () => t('meeting cancelled'), meeting_answered: () => t('meeting answered'),
+ proposal_created: () => t('date proposal made'), proposal_updated: () => t('date proposal changed'), proposal_answered: () => t('date proposal answered'),
+ proposal_confirmed: () => t('date proposal confirmed'), proposal_deleted: () => t('date proposal withdrawn'),
+ member_roles_changed: () => t('roles changed'), external_member_invited: () => t('external member invited'), external_invite_resent: () => t('invitation sent again'),
+ external_member_updated: () => t('end of access changed'), external_member_revoked: () => t('access ended'), card_policy_updated: () => t('card permissions changed'),
+ project_exported: () => t('export requested'), document_type_set: () => t('document type set'), document_reprocessed: () => t('read by AI again'),
+ document_fields_updated: () => t('AI fields corrected'), signing_requested: () => t('sent for signature'), signing_completed: () => t('signed'),
 }
 export function activityText(event) {
  const payload = event.payload || {}
  if (payload.redacted) return t('Private note activity')
- const title = payload.fileName || payload.cardTitle || payload.noteTitle || payload.title || ''
+ const title = payload.fileName || payload.cardTitle || payload.noteTitle || payload.title || payload.scenarioName || payload.memberDisplayName || ''
  const label = EVENT_LABELS[event.eventType]
  const action = label ? label() : event.eventType ? String(event.eventType).replace(/_/g, ' ') : t('Project activity')
  return title ? `${title} · ${action}` : action.charAt(0).toUpperCase() + action.slice(1)
 }
 // Where an activity came from, by the server's source code.
-const SOURCE_LABELS = { internal: () => t('Project'), deck: () => t('Deck'), files: () => t('Files'), talk: () => t('Talk'), whiteboard: () => t('Whiteboard') }
+const SOURCE_LABELS = { internal: () => t('Project'), deck: () => t('Deck'), files: () => t('Files'), talk: () => t('Talk'), whiteboard: () => t('Whiteboard'), planning: () => t('Planning'), agenda: () => t('Calendar') }
 export function sourceLabel(source) {
  if (!source) return t('Project')
  return SOURCE_LABELS[source] ? SOURCE_LABELS[source]() : String(source)

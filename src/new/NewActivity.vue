@@ -54,7 +54,7 @@
 							<p class="pc-activity-row__text">
 								<strong>{{ event.actorDisplayName || t('Unknown user') }}</strong>{{ ' ' }}<span>{{ formatDescription(event) }}</span>
 							</p>
-							<span class="iz-pill pc-source" :class="'pc-source--' + (event.source || 'internal')">{{ formatSource(event.source) }}</span>
+							<span class="iz-pill pc-source" :class="'pc-source--' + topicOf(event)">{{ topicLabel(topicOf(event)) }}</span>
 						</li>
 					</ol>
 				</section>
@@ -79,10 +79,11 @@
 import ProjectActivity from '../components/ProjectActivity/ProjectActivity.vue'
 import { api, errorMessage } from './api.js'
 import { t, locale } from './l10n.mjs'
+import { describeActivity, topicOf, topicLabel } from './activity-text.js'
 
-// Grouping, descriptions (including redacted private notes and native Deck
-// events) and source labels come from the component the current interface
-// uses. Only the reads are replaced: its service turns every failure into an
+// Grouping and most descriptions (including redacted private notes and native
+// Deck events) come from the component the current interface uses; the newer
+// entries and the topic filters come from activity-text.js. Only the reads are replaced: its service turns every failure into an
 // empty list, and here "no access" has to read as a failure.
 export default {
 	name: 'NewActivity',
@@ -94,15 +95,19 @@ export default {
 		sourceOptions() {
 			return [
 				{ value: '', label: t('All sources') },
-				{ value: 'internal', label: t('Project') },
-				{ value: 'deck', label: t('Deck') },
-				{ value: 'files', label: t('Files') },
-				{ value: 'talk', label: t('Talk') },
-				{ value: 'whiteboard', label: t('Whiteboard') },
+				...['internal', 'notes', 'planning', 'agenda', 'deck', 'files', 'talk', 'whiteboard']
+					.map(value => ({ value, label: topicLabel(value) })),
 			]
 		},
 	},
 	methods: {
+		topicOf,
+		topicLabel,
+		// The entries this layout adds (activity-text.js), then the rest as the
+		// current interface describes them.
+		formatDescription(event) {
+			return describeActivity(event) ?? ProjectActivity.methods.formatDescription.call(this, event)
+		},
 		params(extra = {}) {
 			return { limit: this.limit, ...(this.selectedSource ? { source: this.selectedSource } : {}), ...extra }
 		},
@@ -189,6 +194,12 @@ export default {
 .pc-source-dot--files { color: var(--iz-cat-3); }
 .pc-source-dot--talk { color: var(--iz-cat-4); }
 .pc-source-dot--whiteboard { color: var(--iz-cat-5); }
+.pc-source--notes { background: var(--iz-accent-bg); color: var(--iz-accent-bg-text); }
+.pc-source--planning { background: var(--iz-warning-bg); color: var(--iz-warning-text); }
+.pc-source--agenda { background: var(--iz-success-bg); color: var(--iz-success-text); }
+.pc-source-dot--notes { color: var(--iz-accent); }
+.pc-source-dot--planning { color: var(--iz-warning-text); }
+.pc-source-dot--agenda { color: var(--iz-success-text); }
 .pc-source { text-transform: none; }
 
 @media (max-width: 650px) {

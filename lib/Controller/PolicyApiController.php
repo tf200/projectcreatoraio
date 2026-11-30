@@ -20,7 +20,9 @@ use OCA\ProjectCreatorAIO\Db\CardPolicyOverride;
 use OCA\ProjectCreatorAIO\Db\CardPolicyOverrideMapper;
 use OCA\ProjectCreatorAIO\Db\CardPolicyRole;
 use OCA\ProjectCreatorAIO\Db\CardPolicyRoleMapper;
+use OCA\ProjectCreatorAIO\Db\ProjectMapper;
 use OCA\ProjectCreatorAIO\Service\CardPolicyService;
+use OCA\ProjectCreatorAIO\Service\ProjectActivityService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -81,10 +83,44 @@ class PolicyApiController extends Controller {
 		private readonly ?object $cardMapper = null, // OCA\Deck\Db\CardMapper
 		?IL10N $l = null,
 		?DefaultLanguageL10n $contentL10n = null,
+		private readonly ?ProjectMapper $projectMapper = null,
+		private readonly ?ProjectActivityService $activity = null,
 	) {
 		parent::__construct($appName, $request);
 		$this->l = $l ?? DefaultLanguageL10n::userL10n();
 		$this->contentL10n = $contentL10n ?? DefaultLanguageL10n::instance();
+	}
+
+	/**
+	 * An activity entry on the board's project for a change to who may do what
+	 * on its cards. Recording never stops the change itself.
+	 */
+	private function recordPolicyChange(int $boardId, string $what, ?int $cardId = null, string $detail = ''): void {
+		if ($this->projectMapper === null || $this->activity === null) {
+			return;
+		}
+		try {
+			$project = $this->projectMapper->findByBoardId($boardId);
+			if ($project === null) {
+				return;
+			}
+			$payload = ['change' => $what];
+			if ($detail !== '') {
+				$payload['detail'] = $detail;
+			}
+			if ($cardId !== null) {
+				$payload['cardId'] = $cardId;
+				try {
+					$card = $this->cardMapper?->find($cardId);
+					$payload['cardTitle'] = is_object($card) && method_exists($card, 'getTitle') ? (string)$card->getTitle() : '';
+				} catch (\Throwable) {
+					$payload['cardTitle'] = '';
+				}
+			}
+			$this->activity->record($project, ProjectActivityService::EVENT_CARD_POLICY_UPDATED, ProjectActivityService::SOURCE_INTERNAL, $this->userSession->getUser(), $payload);
+		} catch (\Throwable) {
+			// The activity service logs its own failures.
+		}
 	}
 
 	/** Display name of a D-RASCI-VS role key, in the user's language. */
@@ -376,6 +412,7 @@ class PolicyApiController extends Controller {
 			}
 
 			$settings = $this->settingMapper->findByBoard($boardId);
+			$this->recordPolicyChange($boardId, 'settings_enabled');
 			return new JSONResponse($settings);
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);
@@ -404,6 +441,7 @@ class PolicyApiController extends Controller {
 				$settings = $this->settingMapper->update($settings);
 			}
 
+			$this->recordPolicyChange($boardId, 'settings_changed');
 			return new JSONResponse($settings);
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);
@@ -484,6 +522,7 @@ class PolicyApiController extends Controller {
 				throw $e;
 			}
 
+			$this->recordPolicyChange($boardId, 'defaults_changed');
 			return new JSONResponse(['success' => true]);
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);
@@ -527,6 +566,7 @@ class PolicyApiController extends Controller {
 			}
 
 			$settings = $this->settingMapper->findByBoard($boardId);
+			$this->recordPolicyChange($boardId, 'role_created', null, (string)$name);
 			return new JSONResponse(array_merge($created->jsonSerialize(), [
 				'revision' => $settings?->getRevision(),
 			]));
@@ -575,6 +615,7 @@ class PolicyApiController extends Controller {
 			}
 
 			$settings = $this->settingMapper->findByBoard($boardId);
+			$this->recordPolicyChange($boardId, 'role_deleted');
 			return new JSONResponse(['success' => true, 'revision' => $settings?->getRevision()]);
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);
@@ -638,6 +679,7 @@ class PolicyApiController extends Controller {
 				$response['revision'] = $settings->getRevision();
 			}
 
+			$this->recordPolicyChange($boardId, 'role_member_added', null, (string)$participant);
 			return new JSONResponse($response);
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);
@@ -676,6 +718,7 @@ class PolicyApiController extends Controller {
 			}
 
 			$settings = $this->settingMapper->findByBoard($boardId);
+			$this->recordPolicyChange($boardId, 'role_member_removed');
 			return new JSONResponse(['success' => true, 'revision' => $settings?->getRevision()]);
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);
@@ -767,6 +810,7 @@ class PolicyApiController extends Controller {
 				'mode' => $mode,
 				'allowedFunctionalRoleKeys' => $mode === 'override' ? $roleKeys : [],
 			];
+			$this->recordPolicyChange($boardId, 'card_rule', $cardId);
 			return new JSONResponse([
 				'revision' => $settings?->getRevision(),
 				'action' => $action,
@@ -839,6 +883,7 @@ class PolicyApiController extends Controller {
 				throw $e;
 			}
 
+			$this->recordPolicyChange($boardId, 'card_rule', $cardId);
 			return new JSONResponse(['success' => true]);
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);
@@ -880,6 +925,7 @@ class PolicyApiController extends Controller {
 			}
 
 			$settings = $this->settingMapper->findByBoard($boardId);
+			$this->recordPolicyChange($boardId, 'card_rule_cleared', $cardId);
 			return new JSONResponse(['success' => true, 'revision' => $settings?->getRevision()]);
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);

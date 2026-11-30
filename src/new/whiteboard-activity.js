@@ -1,6 +1,6 @@
-// Whiteboard activity arrives as one event per save, and the board autosaves
-// every ten seconds while someone draws. These helpers turn those saves into
-// editing sessions, grouped by day.
+// Whiteboard activity arrives as one entry per person per hour of saves (the
+// board autosaves every ten seconds while someone draws; older entries may be
+// single saves). These helpers turn them into editing sessions, grouped by day.
 
 import { t, locale, formatNumber } from './l10n.mjs'
 
@@ -8,6 +8,13 @@ import { t, locale, formatNumber } from './l10n.mjs'
 export const SESSION_GAP_MS = 20 * 60 * 1000
 
 const time = event => new Date(event.occurredAt).getTime()
+// Saves are recorded as one entry per person per hour: the entry carries when
+// its first save was (firstAt, in seconds) and how many saves it holds.
+const startOf = event => {
+	const first = Number(event?.payload?.firstAt) * 1000
+	return Number.isFinite(first) && first > 0 && first <= time(event) ? first : time(event)
+}
+const countOf = event => Math.max(1, Math.floor(Number(event?.payload?.count)) || 1)
 const sizeOf = event => {
 	const size = Number(event?.payload?.fileSize)
 	return Number.isFinite(size) ? size : null
@@ -28,11 +35,11 @@ export function sessionsOf(events) {
 	for (const event of saves) {
 		const who = event.actorUid || ''
 		const run = open.get(who)
-		if (run && time(event) - run.end <= SESSION_GAP_MS) {
-			run.end = time(event)
+		if (run && startOf(event) - run.end <= SESSION_GAP_MS) {
+			run.end = Math.max(run.end, time(event))
 			run.saves.push(event)
 		} else {
-			const next = { actorUid: who, displayName: event.actorDisplayName || who || t('Unknown user'), start: time(event), end: time(event), saves: [event] }
+			const next = { actorUid: who, displayName: event.actorDisplayName || who || t('Unknown user'), start: startOf(event), end: time(event), saves: [event] }
 			runs.push(next)
 			open.set(who, next)
 		}
@@ -61,18 +68,19 @@ export function sessionsOf(events) {
 		const lanes = []
 		for (const run of session.runs) {
 			const lane = lanes.find(item => item.actorUid === run.actorUid)
+			const saves = run.saves.reduce((sum, event) => sum + countOf(event), 0)
 			if (lane) {
 				lane.end = Math.max(lane.end, run.end)
-				lane.saves += run.saves.length
+				lane.saves += saves
 			} else {
-				lanes.push({ actorUid: run.actorUid, displayName: run.displayName, start: run.start, end: run.end, saves: run.saves.length })
+				lanes.push({ actorUid: run.actorUid, displayName: run.displayName, start: run.start, end: run.end, saves })
 			}
 		}
 		return {
 			id: String(all[0].id ?? session.start),
 			start: session.start,
 			end: session.end,
-			saves: all.length,
+			saves: all.reduce((sum, event) => sum + countOf(event), 0),
 			lanes,
 			sizeChange: base !== null && after !== null ? after - base : null,
 		}

@@ -10,6 +10,7 @@ use OCA\Organization\Service\ExternalCollaboratorService;
 use OCA\ProjectCreatorAIO\Db\Project;
 use OCA\ProjectCreatorAIO\Db\ProjectMapper;
 use OCA\ProjectCreatorAIO\Service\ProjectAccessService;
+use OCA\ProjectCreatorAIO\Service\ProjectActivityService;
 use OCA\ProjectCreatorAIO\Service\ProjectService;
 use OCA\ProjectCreatorAIO\Service\TimelinePlanningService;
 use OCP\AppFramework\Controller;
@@ -21,6 +22,7 @@ use OCP\AppFramework\OCS\OCSException;
 use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\AppFramework\OCS\OCSNotFoundException;
 use OCP\IRequest;
+use OCP\IUserManager;
 use OCP\IUserSession;
 use OCA\ProjectCreatorAIO\Service\DefaultLanguageL10n;
 use OCP\IL10N;
@@ -43,6 +45,8 @@ class ExternalApiController extends Controller {
 		private ProjectAccessService $access,
 		private ?ExternalCollaboratorService $externals = null,
 		?IL10N $l = null,
+		private ?ProjectActivityService $activity = null,
+		private ?IUserManager $userManager = null,
 	) {
 		parent::__construct($appName, $request);
 		$this->l = $l ?? DefaultLanguageL10n::userL10n();
@@ -90,6 +94,11 @@ class ExternalApiController extends Controller {
 				$roles['drasciRoles'],
 			);
 
+			$this->recordExternal($project, ProjectActivityService::EVENT_EXTERNAL_INVITED, '', [
+				'memberDisplayName' => trim($displayName) !== '' ? trim($displayName) : trim($email),
+				'company' => $company,
+			]);
+
 			return new DataResponse([
 				'external' => $result['external'],
 				'grant' => $result['grant'],
@@ -111,6 +120,7 @@ class ExternalApiController extends Controller {
 				$userId,
 				$this->currentUserId(),
 			);
+			$this->recordExternal($project, ProjectActivityService::EVENT_EXTERNAL_REVOKED, $userId);
 
 			return new DataResponse(['grant' => $grant]);
 		});
@@ -128,6 +138,8 @@ class ExternalApiController extends Controller {
 				$this->currentUserId(),
 			);
 
+			$this->recordExternal($project, ProjectActivityService::EVENT_EXTERNAL_INVITE_RESENT, $userId);
+
 			return new DataResponse($result);
 		});
 	}
@@ -143,16 +155,41 @@ class ExternalApiController extends Controller {
 			if ($expiresAt === null || trim($expiresAt) === '') {
 				throw new OCSBadRequestException($this->l->t('An end date is required.'));
 			}
+			$endDate = $this->resolveEndDate($project, $expiresAt);
 			$grant = $this->externals()->changeEndDate(
 				(int)$project->getOrganizationId(),
 				(int)$project->getId(),
 				$userId,
-				$this->resolveEndDate($project, $expiresAt),
+				$endDate,
 				$this->currentUserId(),
 			);
+			$this->recordExternal($project, ProjectActivityService::EVENT_EXTERNAL_UPDATED, $userId, [
+				'endDate' => $endDate instanceof \DateTimeInterface ? $endDate->format('Y-m-d') : null,
+			]);
 
 			return new DataResponse(['grant' => $grant]);
 		});
+	}
+
+	/**
+	 * An activity entry for a change to an external member. Recording never
+	 * stops the change itself.
+	 *
+	 * @param array<string, mixed> $payload
+	 */
+	private function recordExternal(Project $project, string $eventType, string $userId, array $payload = []): void {
+		if ($this->activity === null) {
+			return;
+		}
+		try {
+			if ($userId !== '') {
+				$payload['memberUid'] = $userId;
+				$payload['memberDisplayName'] ??= $this->userManager?->getDisplayName($userId) ?? $userId;
+			}
+			$this->activity->record($project, $eventType, ProjectActivityService::SOURCE_INTERNAL, $this->userSession->getUser(), $payload);
+		} catch (\Throwable) {
+			// The activity service logs its own failures.
+		}
 	}
 
 	/**

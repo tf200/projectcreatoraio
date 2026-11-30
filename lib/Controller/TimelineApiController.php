@@ -192,10 +192,10 @@ class TimelineApiController extends Controller
             $project = $this->requireProject($projectId);
             $this->assertCanAccessProject($project);
 
-            return new JSONResponse(
-                $this->scenarioLibrary->save($project, $this->requireUser(), $this->request->getParam('name'), $this->scenarioChanges()),
-                Http::STATUS_CREATED,
-            );
+            $saved = $this->scenarioLibrary->save($project, $this->requireUser(), $this->request->getParam('name'), $this->scenarioChanges());
+            $this->projectActivityService->recordScenario($project, $this->requireUser(), ProjectActivityService::EVENT_SCENARIO_SAVED, self::scenarioName($saved));
+
+            return new JSONResponse($saved, Http::STATUS_CREATED);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
@@ -213,7 +213,10 @@ class TimelineApiController extends Controller
                 throw new \InvalidArgumentException($this->l->t('Scenario changes must be a list'));
             }
 
-            return new JSONResponse($this->scenarioLibrary->update($project, $this->requireUser(), $scenarioId, $this->request->getParam('name'), $changes));
+            $updated = $this->scenarioLibrary->update($project, $this->requireUser(), $scenarioId, $this->request->getParam('name'), $changes);
+            $this->projectActivityService->recordScenario($project, $this->requireUser(), ProjectActivityService::EVENT_SCENARIO_UPDATED, self::scenarioName($updated));
+
+            return new JSONResponse($updated);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
@@ -226,11 +229,20 @@ class TimelineApiController extends Controller
             $project = $this->requireProject($projectId);
             $this->assertCanAccessProject($project);
 
-            $this->scenarioLibrary->delete($project, $this->requireUser(), $scenarioId);
+            $name = $this->scenarioLibrary->delete($project, $this->requireUser(), $scenarioId);
+            $this->projectActivityService->recordScenario($project, $this->requireUser(), ProjectActivityService::EVENT_SCENARIO_DELETED, $name);
             return new JSONResponse(['deleted' => true]);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
+    }
+
+    private static function scenarioName(mixed $scenario): string
+    {
+        if (is_object($scenario) && method_exists($scenario, 'jsonSerialize')) {
+            $scenario = $scenario->jsonSerialize();
+        }
+        return is_array($scenario) ? trim((string)($scenario['name'] ?? '')) : '';
     }
 
     private function requireUser(): \OCP\IUser
@@ -258,6 +270,7 @@ class TimelineApiController extends Controller
         try {
             $project = $this->requireProject($projectId);
             $this->assertCanManageTimelineProject($project);
+            $before = $this->planningValues($project);
 
             $params = $this->request->getParams();
             if (array_key_exists('desired_start_date', $params)) {
@@ -325,6 +338,11 @@ class TimelineApiController extends Controller
 
             $this->projectMapper->updateProjectDetails($project);
             $this->syncSystemTimelineItems($project);
+            $this->projectActivityService->recordPlanningUpdated(
+                $project,
+                $this->userSession->getUser(),
+                self::planningChanges($before, $this->planningValues($project)),
+            );
 
             return new JSONResponse($this->planningService->buildSummary($project));
         } catch (\Throwable $e) {
@@ -346,6 +364,12 @@ class TimelineApiController extends Controller
 			}
 			$durationDays = (int)$start->diff($end)->days + 1;
 			$this->deckCardScheduleService->assertCardCanBeRescheduled($project, $cardId);
+			$current = $this->phaseService->getProjectPhaseHierarchy($project);
+			try {
+				$previousTask = $this->findDeckTask($current['phases'] ?? [], $cardId);
+			} catch (\InvalidArgumentException) {
+				$previousTask = [];
+			}
 			$target = $this->phaseService->getProjectPhaseHierarchy($project, [
 				'taskOverrides' => [
 					(string)$cardId => [
@@ -356,6 +380,16 @@ class TimelineApiController extends Controller
 			]);
 			$updatedCards = $this->deckCardScheduleService->syncCalculatedSchedules($project, $target['phases']);
 			$targetTask = $this->findDeckTask($target['phases'], $cardId);
+			$this->projectActivityService->recordTaskRescheduled(
+				$project,
+				$this->userSession->getUser(),
+				$cardId,
+				(string)($targetTask['label'] ?? $previousTask['label'] ?? ''),
+				isset($previousTask['startDate']) ? (string)$previousTask['startDate'] : null,
+				isset($previousTask['endDate']) ? (string)$previousTask['endDate'] : null,
+				(string)$targetTask['startDate'],
+				(string)$targetTask['endDate'],
+			);
 
 			return new JSONResponse([
 				'id' => $cardId,
@@ -367,6 +401,41 @@ class TimelineApiController extends Controller
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e);
 		}
+	}
+
+	/**
+	 * The planning fields a save can change, as the activity entry names them.
+	 *
+	 * @return array<string, string|int|null>
+	 */
+	private function planningValues(Project $project): array
+	{
+		$day = static fn (?\DateTimeInterface $date): ?string => $date?->format('Y-m-d');
+		return [
+			'desiredStartDate' => $day($project->getDesiredStartDate()),
+			'actualStartDate' => $day($project->getActualStartDate()),
+			'actualHandoverDate' => $day($project->getActualHandoverDate()),
+			'actualEndDate' => $day($project->getActualEndDate()),
+			'requiredPreparationWeeks' => $project->getRequiredPreparationWeeks(),
+			'executionWeeks' => $project->getExecutionWeeks(),
+		];
+	}
+
+	/**
+	 * @param array<string, string|int|null> $before
+	 * @param array<string, string|int|null> $after
+	 * @return list<array{field: string, from: string|int|null, to: string|int|null}>
+	 */
+	public static function planningChanges(array $before, array $after): array
+	{
+		$changes = [];
+		foreach ($after as $field => $value) {
+			$previous = $before[$field] ?? null;
+			if ($previous !== $value) {
+				$changes[] = ['field' => $field, 'from' => $previous, 'to' => $value];
+			}
+		}
+		return $changes;
 	}
 
 	/** @param array<int, array<string, mixed>> $phases */

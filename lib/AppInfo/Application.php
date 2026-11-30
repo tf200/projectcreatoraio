@@ -3,6 +3,14 @@
 namespace OCA\ProjectCreatorAIO\AppInfo;
 
 use OCA\ProjectCreatorAIO\BackgroundJob\DetectStaleProjectsJob;
+use OCA\ProjectCreatorAIO\BackgroundJob\SyncAgendaActivityJob;
+use OCA\ProjectCreatorAIO\Listener\CalendarObjectListener;
+use OCA\ProjectCreatorAIO\Listener\SignedListener;
+use OCA\Libresign\Events\SignedEvent;
+use OCP\Calendar\Events\CalendarObjectCreatedEvent;
+use OCP\Calendar\Events\CalendarObjectDeletedEvent;
+use OCP\Calendar\Events\CalendarObjectMovedToTrashEvent;
+use OCP\Calendar\Events\CalendarObjectUpdatedEvent;
 use OCA\ProjectCreatorAIO\BackgroundJob\GenerateProjectExportJob;
 use OCA\ProjectCreatorAIO\BackgroundJob\ProcessPendingFileProcessingJob;
 use OCA\ProjectCreatorAIO\BackgroundJob\PurgeArchivedProjectsJob;
@@ -61,7 +69,6 @@ use OCA\Talk\Events\ChatMessageSentEvent;
 use OCA\Talk\Events\ReactionAddedEvent;
 use OCA\Talk\Events\ReactionRemovedEvent;
 use OCA\Talk\Events\RoomModifiedEvent;
-use OCA\Talk\Events\UserJoinedRoomEvent;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IBootContext;
@@ -185,18 +192,28 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(NodeRenamedEvent::class, FileEventListener::class);
 		$context->registerEventListener(NodeCopiedEvent::class, FileEventListener::class);
 
-		// Only register Talk event listeners if Talk app is active
-		if (class_exists(ChatMessageSentEvent::class)) {
-			$context->registerEventListener(ChatMessageSentEvent::class, TalkEventListener::class);
-			$context->registerEventListener(AttendeesAddedEvent::class, TalkEventListener::class);
-			$context->registerEventListener(AttendeeRemovedEvent::class, TalkEventListener::class);
-			$context->registerEventListener(CallStartedEvent::class, TalkEventListener::class);
-			$context->registerEventListener(CallEndedEvent::class, TalkEventListener::class);
-			$context->registerEventListener(RoomModifiedEvent::class, TalkEventListener::class);
-			$context->registerEventListener(ReactionAddedEvent::class, TalkEventListener::class);
-			$context->registerEventListener(ReactionRemovedEvent::class, TalkEventListener::class);
-			$context->registerEventListener(UserJoinedRoomEvent::class, TalkEventListener::class);
-		}
+		// Project meetings in the calendar.
+		$context->registerEventListener(CalendarObjectCreatedEvent::class, CalendarObjectListener::class);
+		$context->registerEventListener(CalendarObjectUpdatedEvent::class, CalendarObjectListener::class);
+		$context->registerEventListener(CalendarObjectMovedToTrashEvent::class, CalendarObjectListener::class);
+		$context->registerEventListener(CalendarObjectDeletedEvent::class, CalendarObjectListener::class);
+
+		// A signature on a file the project sent out (Signatures app, by name).
+		$context->registerEventListener(SignedEvent::class, SignedListener::class);
+
+		// Talk's events, by name. Talk ("spreed") registers after this app, so
+		// its classes can't be loaded yet here; a class_exists() check would
+		// always fail and leave Talk unrecorded. Without Talk they never fire.
+		// Joining a room is left out: Talk fires it each time someone opens the
+		// chat.
+		$context->registerEventListener(ChatMessageSentEvent::class, TalkEventListener::class);
+		$context->registerEventListener(AttendeesAddedEvent::class, TalkEventListener::class);
+		$context->registerEventListener(AttendeeRemovedEvent::class, TalkEventListener::class);
+		$context->registerEventListener(CallStartedEvent::class, TalkEventListener::class);
+		$context->registerEventListener(CallEndedEvent::class, TalkEventListener::class);
+		$context->registerEventListener(RoomModifiedEvent::class, TalkEventListener::class);
+		$context->registerEventListener(ReactionAddedEvent::class, TalkEventListener::class);
+		$context->registerEventListener(ReactionRemovedEvent::class, TalkEventListener::class);
 
         $context->registerService(ProjectMapper::class, function (ContainerInterface $c) {
             return new ProjectMapper(
@@ -355,6 +372,8 @@ class Application extends App implements IBootstrap {
 				$organizationEnabled ? $c->get(OrganizationUserMapper::class) : null,
 				$externalsEnabled ? $c->get(ExternalCollaboratorService::class) : null,
 				$c->get(IL10N::class),
+				$c->get(ProjectActivityService::class),
+				$c->get(IUserManager::class),
 			);
 		});
 
@@ -542,6 +561,8 @@ class Application extends App implements IBootstrap {
 				$deckEnabled ? $c->get(CardMapper::class) : null,
 				$c->get(IL10N::class),
 				$c->get(DefaultLanguageL10n::class),
+				$c->get(ProjectMapper::class),
+				$c->get(ProjectActivityService::class),
 			);
 		});
 
@@ -671,6 +692,9 @@ class Application extends App implements IBootstrap {
 
 	public function boot(IBootContext $context): void {
 		$context->injectFn(function (IJobList $jobList): void {
+			if (!$jobList->has(SyncAgendaActivityJob::class, null)) {
+				$jobList->add(SyncAgendaActivityJob::class);
+			}
 			if (!$jobList->has(DetectStaleProjectsJob::class, null)) {
 				$jobList->add(DetectStaleProjectsJob::class);
 			}

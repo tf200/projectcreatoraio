@@ -154,3 +154,17 @@ test('the newest day, today and yesterday start open; expand and collapse all', 
 	assert.equal(v.days.every(d => v.isDayOpen(d)), true)
 	assert.equal(v.sessions.every(s => v.isSessionOpen(s)), true)
 })
+
+test('an hourly entry counts as all the saves it holds, from its first save', () => {
+	const firstAt = Math.floor(new Date('2026-11-30T09:00:00').getTime() / 1000)
+	const merged = { id: 900, actorUid: 'emma', actorDisplayName: 'Emma de Vries', occurredAt: new Date('2026-11-30T09:40:00').toISOString(), payload: { count: 240, firstAt, fileSize: 2000 } }
+	const [session] = wb.sessionsOf([merged])
+	assert.equal(session.saves, 240)
+	assert.equal(session.start, firstAt * 1000)
+	assert.equal(session.lanes[0].saves, 240)
+	// Two hourly entries back to back are one sitting.
+	const next = { ...merged, id: 901, occurredAt: new Date('2026-11-30T10:30:00').toISOString(), payload: { count: 100, firstAt: firstAt + 3600 } }
+	const sessions = wb.sessionsOf([merged, next])
+	assert.equal(sessions.length, 1)
+	assert.equal(sessions[0].saves, 340)
+})

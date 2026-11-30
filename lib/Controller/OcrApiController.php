@@ -10,6 +10,7 @@ use OCA\ProjectCreatorAIO\Db\ProjectMapper;
 use OCA\ProjectCreatorAIO\Service\FileProcessingPipelineService;
 use OCA\ProjectCreatorAIO\Service\OcrDocumentService;
 use OCA\ProjectCreatorAIO\Service\ProjectAccessService;
+use OCA\ProjectCreatorAIO\Service\ProjectActivityService;
 use OCA\ProjectCreatorAIO\Service\ProjectDeckOcrAttachmentService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -37,6 +38,7 @@ class OcrApiController extends Controller
         private readonly ProjectDeckOcrAttachmentService $projectDeckOcrAttachmentService,
         private readonly ProjectAccessService $access,
         ?IL10N $l = null,
+        private readonly ?ProjectActivityService $activity = null,
     ) {
         parent::__construct($appName, $request);
         $this->l = $l ?? DefaultLanguageL10n::userL10n();
@@ -175,6 +177,9 @@ class OcrApiController extends Controller
         $record = $this->ocrDocumentService->assignDocumentTypeToFile($project, $userId, $fileId, $document_type_id);
         $record = $this->fileProcessingPipelineService->processRecord($record);
         $documentType = $this->ocrDocumentService->requireOrganizationDocumentType((int) $project->getOrganizationId(), (int) $record->getDocumentTypeId());
+        $this->recordDocument($project, ProjectActivityService::EVENT_DOCUMENT_TYPE_SET, $record, [
+            'documentType' => (string) $documentType->getName(),
+        ]);
 
         return new DataResponse($this->buildProcessingPayload($project, $record, $documentType));
     }
@@ -211,6 +216,7 @@ class OcrApiController extends Controller
         }
 
         $record = $this->ocrDocumentService->updateExtractedFields($project, $fileId, $fields);
+        $this->recordDocument($project, ProjectActivityService::EVENT_DOCUMENT_FIELDS_UPDATED, $record);
 
         return new DataResponse($this->buildProcessingPayload($project, $record));
     }
@@ -224,6 +230,7 @@ class OcrApiController extends Controller
 
         $record = $this->ocrDocumentService->queueFileReprocess($project, $userId, $fileId);
         $record = $this->fileProcessingPipelineService->processRecord($record);
+        $this->recordDocument($project, ProjectActivityService::EVENT_DOCUMENT_REPROCESSED, $record);
 
         return new DataResponse($this->buildProcessingPayload($project, $record));
     }
@@ -366,5 +373,21 @@ class OcrApiController extends Controller
         );
 
         return $payload;
+    }
+    /**
+     * An activity entry for an AI action on a project file. A file in someone's
+     * private folder stays out of the shared activity.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private function recordDocument(Project $project, string $eventType, ProjectFileProcessing $record, array $payload = []): void
+    {
+        if ($this->activity === null || $record->getStorageScope() === 'private') {
+            return;
+        }
+        $this->activity->record($project, $eventType, ProjectActivityService::SOURCE_FILES, $this->userSession->getUser(), $payload + [
+            'fileId' => (int) $record->getFileId(),
+            'fileName' => (string) $record->getFileName(),
+        ]);
     }
 }

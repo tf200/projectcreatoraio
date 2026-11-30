@@ -96,9 +96,12 @@ class TimelineScenarioLibraryService
 		return $this->present($project, $this->mapper->update($scenario), $user);
 	}
 
-	public function delete(Project $project, IUser $user, int $id): void
+	/** Deletes the scenario and returns its name. */
+	public function delete(Project $project, IUser $user, int $id): string
 	{
-		$this->mapper->delete($this->requireEditable($project, $user, $id));
+		$scenario = $this->requireEditable($project, $user, $id);
+		$this->mapper->delete($scenario);
+		return (string)$scenario->getName();
 	}
 
 	private function requireEditable(Project $project, IUser $user, int $id): TimelineScenario

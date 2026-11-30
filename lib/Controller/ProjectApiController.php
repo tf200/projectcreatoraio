@@ -1637,6 +1637,7 @@ class ProjectApiController extends Controller {
 		];
 
 		$this->jobList->add(GenerateProjectExportJob::class, $argument);
+		$this->projectActivityService->record($project, ProjectActivityService::EVENT_PROJECT_EXPORTED, ProjectActivityService::SOURCE_INTERNAL, $currentUser);
 
 		return new DataResponse([
 			'status' => 'queued',

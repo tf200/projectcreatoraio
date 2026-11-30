@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import * as l10n from './l10n.mjs'
+import * as activityText from './activity-text.js'
 
 // Dates are formatted in the user's Nextcloud locale; these tests pin British English.
 globalThis._nc_l10n_locale = 'en_GB'
@@ -77,6 +78,7 @@ function activity(reader, overrides = {}) {
 	const child = load('./NewActivity.vue', {
 		ProjectActivity: base,
 		api: { activity: reader },
+		...activityText,
 		errorMessage: error => error?.response?.status === 403 ? 'You do not have access to this data.' : 'The data could not be loaded. Please try again.',
 	})
 	return build(base, child, { projectId: 21, ...overrides })

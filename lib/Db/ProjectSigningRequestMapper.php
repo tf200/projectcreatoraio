@@ -55,6 +55,20 @@ class ProjectSigningRequestMapper extends QBMapper {
 		}
 	}
 
+	/** The newest signing request for a file, in whichever project. */
+	public function findLatestByFile(int $fileId): ?ProjectSigningRequest {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select(...self::SELECT_COLUMNS)->from($this->getTableName())
+			->where($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)))
+			->orderBy('created_at', 'DESC')
+			->setMaxResults(1);
+		try {
+			return $this->findEntity($qb);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+	}
+
 	public function createRecord(int $projectId, int $fileId, string $filePath, string $fileName, string $flow, array $signers, string $createdBy): ProjectSigningRequest {
 		$now = new DateTime();
 		$record = new ProjectSigningRequest();

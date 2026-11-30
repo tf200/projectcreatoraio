@@ -62,11 +62,12 @@ final class TalkEventListenerTest extends TestCase {
 		$comment = $this->createMock(IComment::class);
 		$comment->method('getMessage')->willReturn('Hello Team');
 		$comment->method('getActorId')->willReturn('alice');
+		$comment->method('getActorType')->willReturn('users');
 
 		$event = new ChatMessageSentEvent($room, $comment);
 
 		$this->activityService->expects($this->once())
-			->method('recordWithActorInfo')
+			->method('recordMerged')
 			->with(
 				$project,
 				ProjectActivityService::EVENT_TALK_MESSAGE_SENT,
@@ -76,7 +77,8 @@ final class TalkEventListenerTest extends TestCase {
 				[
 					'messagePreview' => 'Hello Team',
 					'messageLength' => 10,
-				]
+				],
+				'group-token|users:alice',
 			);
 
 		$this->listener->handle($event);
@@ -117,11 +119,12 @@ final class TalkEventListenerTest extends TestCase {
 		$comment = $this->createMock(IComment::class);
 		$comment->method('getMessage')->willReturn('Private message to Bob');
 		$comment->method('getActorId')->willReturn('alice');
+		$comment->method('getActorType')->willReturn('users');
 
 		$event = new ChatMessageSentEvent($room, $comment);
 
 		$this->activityService->expects($this->once())
-			->method('recordWithActorInfo')
+			->method('recordMerged')
 			->with(
 				$project,
 				ProjectActivityService::EVENT_TALK_DIRECT_MESSAGE_SENT,
@@ -134,7 +137,8 @@ final class TalkEventListenerTest extends TestCase {
 					'isDirectChat' => true,
 					'directChatId' => 5,
 					'otherUserId' => 'bob',
-				]
+				],
+				'direct-token|users:alice',
 			);
 
 		$this->listener->handle($event);

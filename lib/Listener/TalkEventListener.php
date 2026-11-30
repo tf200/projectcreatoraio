@@ -98,7 +98,18 @@ class TalkEventListener implements IEventListener {
 			$preview .= '...';
 		}
 
-		[$actorUid, $actorDisplayName] = $this->resolveActor($comment->getActorId());
+		if ($comment->getActorType() === 'users') {
+			[$actorUid, $actorDisplayName] = $this->resolveActor($comment->getActorId());
+		} else {
+			// A guest or bot: no account, only the name it chose.
+			$actorUid = null;
+			$name = '';
+			try {
+				$name = trim((string)$event->getParticipant()?->getAttendee()->getDisplayName());
+			} catch (\Throwable) {
+			}
+			$actorDisplayName = $name !== '' ? $name : 'Guest';
+		}
 
 		$eventType = $directChat !== null
 			? ProjectActivityService::EVENT_TALK_DIRECT_MESSAGE_SENT
@@ -116,7 +127,9 @@ class TalkEventListener implements IEventListener {
 			$payload['otherUserId'] = $directChat->getOtherUserId($actorUid);
 		}
 
-		$this->projectActivityService->recordWithActorInfo($project, $eventType, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName, $payload);
+		// One entry per person per conversation per hour, counting the messages.
+		$this->projectActivityService->recordMerged($project, $eventType, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName, $payload,
+			$token . '|' . $comment->getActorType() . ':' . $comment->getActorId());
 	}
 
 	private function handleAttendeesAdded(AttendeesAddedEvent $event): void {
@@ -210,9 +223,9 @@ class TalkEventListener implements IEventListener {
 		}
 
 		[$actorUid, $actorDisplayName] = $this->resolveActor($event->getActorId());
-		$this->projectActivityService->recordWithActorInfo($project, ProjectActivityService::EVENT_TALK_REACTION_ADDED, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName, [
+		$this->projectActivityService->recordMerged($project, ProjectActivityService::EVENT_TALK_REACTION_ADDED, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName, [
 			'reaction' => $event->getReaction(),
-		]);
+		], $event->getRoom()->getToken());
 	}
 
 	private function handleReactionRemoved(ReactionRemovedEvent $event): void {
@@ -222,9 +235,9 @@ class TalkEventListener implements IEventListener {
 		}
 
 		[$actorUid, $actorDisplayName] = $this->resolveActor($event->getActorId());
-		$this->projectActivityService->recordWithActorInfo($project, ProjectActivityService::EVENT_TALK_REACTION_REMOVED, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName, [
+		$this->projectActivityService->recordMerged($project, ProjectActivityService::EVENT_TALK_REACTION_REMOVED, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName, [
 			'reaction' => $event->getReaction(),
-		]);
+		], $event->getRoom()->getToken());
 	}
 
 	private function handleUserJoined(UserJoinedRoomEvent $event): void {

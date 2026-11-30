@@ -1178,6 +1178,8 @@ class ProjectService {
 			throw new OCSException($this->l->t('User "%s" does not exist.', [$userId]), 404);
 		}
 
+		$rolesBefore = $this->memberRoleLabels($project, $userId);
+
 		$this->db->beginTransaction();
 		try {
 			if ($drasciRoles !== null) {
@@ -1205,9 +1207,46 @@ class ProjectService {
 			);
 		}
 
+		$this->projectActivityService->recordMemberRolesChanged(
+			$project,
+			$this->userSession->getUser(),
+			$userId,
+			(string)($user->getDisplayName() ?: $userId),
+			$rolesBefore,
+			$this->memberRoleLabels($project, $userId),
+		);
+
 		return [
 			'member' => $this->formatProjectMember($user, $ownerId, $effectiveDrasciRoles, $effectiveFunctionalRoleKeys),
 		];
+	}
+
+	/**
+	 * A member's roles as the activity entry names them: the DRASCIVS roles in
+	 * English (they are never translated), then the project roles by name.
+	 *
+	 * @return list<string>
+	 */
+	private function memberRoleLabels(Project $project, string $userId): array {
+		$labels = [];
+		try {
+			foreach ($this->memberRoleMapper->findByProjectAndUser((int)$project->getId(), $userId) as $role) {
+				$labels[] = ucfirst((string)$role->getDrasciRole());
+			}
+			$keys = $this->getFunctionalRoleKeysByUser($project, [$userId])[$userId] ?? [];
+			if ($keys !== []) {
+				$names = [];
+				foreach ($this->policyRoleMapper->findByBoard((int)($project->getBoardId() ?? 0)) as $role) {
+					$names[(string)$role->getRoleKey()] = (string)$role->getRoleName();
+				}
+				foreach ($keys as $key) {
+					$labels[] = $names[$key] ?? (string)$key;
+				}
+			}
+		} catch (Throwable $e) {
+			$this->logger->warning('Could not read member roles for the activity entry', ['exception' => $e]);
+		}
+		return array_values(array_unique($labels));
 	}
 
 	/**

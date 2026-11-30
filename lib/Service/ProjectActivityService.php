@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\ProjectCreatorAIO\Service;
 
+use DateTime;
+use DateTimeInterface;
 use OCA\ProjectCreatorAIO\Db\Project;
 use OCA\ProjectCreatorAIO\Db\ProjectActivityEvent;
 use OCA\ProjectCreatorAIO\Db\ProjectActivityEventMapper;
@@ -18,6 +20,11 @@ class ProjectActivityService {
 	public const SOURCE_FILES = 'files';
 	public const SOURCE_TALK = 'talk';
 	public const SOURCE_WHITEBOARD = 'whiteboard';
+	public const SOURCE_PLANNING = 'planning';
+	public const SOURCE_AGENDA = 'agenda';
+
+	/** Repeats of one thing by one person within this many seconds share an entry. */
+	public const MERGE_WINDOW_SECONDS = 3600;
 
 	public const EVENT_PROJECT_CREATED = 'project_created';
 	public const EVENT_PROJECT_UPDATED = 'project_updated';
@@ -37,6 +44,38 @@ class ProjectActivityService {
 	public const EVENT_TIMELINE_ITEM_UPDATED = 'timeline_item_updated';
 	public const EVENT_TIMELINE_ITEM_DELETED = 'timeline_item_deleted';
 	public const EVENT_TIMELINE_REORDERED = 'timeline_reordered';
+	public const EVENT_PLANNING_UPDATED = 'planning_updated';
+	public const EVENT_TASK_RESCHEDULED = 'task_rescheduled';
+	public const EVENT_SCENARIO_SAVED = 'scenario_saved';
+	public const EVENT_SCENARIO_UPDATED = 'scenario_updated';
+	public const EVENT_SCENARIO_DELETED = 'scenario_deleted';
+
+	// Agenda
+	public const EVENT_MEETING_CREATED = 'meeting_created';
+	public const EVENT_MEETING_UPDATED = 'meeting_updated';
+	public const EVENT_MEETING_DELETED = 'meeting_deleted';
+	public const EVENT_MEETING_ANSWERED = 'meeting_answered';
+	public const EVENT_PROPOSAL_CREATED = 'proposal_created';
+	public const EVENT_PROPOSAL_UPDATED = 'proposal_updated';
+	public const EVENT_PROPOSAL_DELETED = 'proposal_deleted';
+	public const EVENT_PROPOSAL_ANSWERED = 'proposal_answered';
+	public const EVENT_PROPOSAL_CONFIRMED = 'proposal_confirmed';
+
+	// Members
+	public const EVENT_MEMBER_ROLES_CHANGED = 'member_roles_changed';
+	public const EVENT_EXTERNAL_INVITED = 'external_member_invited';
+	public const EVENT_EXTERNAL_INVITE_RESENT = 'external_invite_resent';
+	public const EVENT_EXTERNAL_UPDATED = 'external_member_updated';
+	public const EVENT_EXTERNAL_REVOKED = 'external_member_revoked';
+	public const EVENT_CARD_POLICY_UPDATED = 'card_policy_updated';
+	public const EVENT_PROJECT_EXPORTED = 'project_exported';
+
+	// Documents
+	public const EVENT_DOCUMENT_TYPE_SET = 'document_type_set';
+	public const EVENT_DOCUMENT_REPROCESSED = 'document_reprocessed';
+	public const EVENT_DOCUMENT_FIELDS_UPDATED = 'document_fields_updated';
+	public const EVENT_SIGNING_REQUESTED = 'signing_requested';
+	public const EVENT_SIGNING_COMPLETED = 'signing_completed';
 
 	// Deck events
 	public const EVENT_DECK_CARD_CREATED = 'deck_card_created';
@@ -120,6 +159,67 @@ class ProjectActivityService {
 		}
 	}
 
+	/**
+	 * Records a thing someone may do many times in a row (a whiteboard save, a
+	 * chat message) as one entry per person per hour: a repeat within the hour
+	 * of that entry's first occurrence counts up its "count" and moves it to
+	 * now, carrying the newest payload. $groupKey keeps apart repeats that are
+	 * not the same thing (two direct chats).
+	 *
+	 * @param array<string, mixed> $payload
+	 */
+	public function recordMerged(
+		Project $project,
+		string $eventType,
+		string $source,
+		?string $actorUid,
+		?string $actorDisplayName,
+		array $payload = [],
+		string $groupKey = '',
+		?DateTimeInterface $now = null,
+	): void {
+		$projectId = (int) ($project->getId() ?? 0);
+		if ($projectId <= 0) {
+			return;
+		}
+		$now = $now instanceof DateTimeInterface ? DateTime::createFromInterface($now) : new DateTime();
+
+		try {
+			$latest = $this->eventMapper->findLatestByActor($projectId, $eventType, $actorUid);
+			if ($latest !== null) {
+				$previous = $latest->getPayloadArray();
+				$firstAt = (int) ($previous['firstAt'] ?? ($latest->getOccurredAt()?->getTimestamp() ?? 0));
+				$sameGroup = (string) ($previous['mergeKey'] ?? '') === $groupKey;
+				$age = $now->getTimestamp() - $firstAt;
+				if ($sameGroup && $age >= 0 && $age < self::MERGE_WINDOW_SECONDS) {
+					$merged = array_merge($previous, $payload);
+					$merged['count'] = max(1, (int) ($previous['count'] ?? 1)) + 1;
+					$merged['firstAt'] = $firstAt;
+					$merged['mergeKey'] = $groupKey;
+					$merged['projectName'] = trim((string) ($project->getName() ?? ''));
+					$latest->setPayloadArray($merged);
+					$latest->setOccurredAt($now);
+					if ($actorDisplayName !== null) {
+						$latest->setActorDisplayName($actorDisplayName);
+					}
+					$this->eventMapper->update($latest);
+					return;
+				}
+			}
+		} catch (\Throwable $e) {
+			$this->logger->warning('Could not merge project activity event; recording it on its own', [
+				'exception' => $e,
+				'projectId' => $projectId,
+				'eventType' => $eventType,
+			]);
+		}
+
+		$payload['count'] = 1;
+		$payload['firstAt'] = $now->getTimestamp();
+		$payload['mergeKey'] = $groupKey;
+		$this->recordWithActorInfo($project, $eventType, $source, $actorUid, $actorDisplayName, $payload);
+	}
+
 	public function recordProjectCreated(Project $project, ?IUser $actor = null): void {
 		$this->record($project, self::EVENT_PROJECT_CREATED, self::SOURCE_INTERNAL, $actor);
 	}
@@ -177,7 +277,7 @@ class ProjectActivityService {
 	 * @param array<string, mixed> $extraPayload
 	 */
 	public function recordWhiteboardUpdated(Project $project, IUser $actor, array $extraPayload = []): void {
-		$this->record($project, self::EVENT_WHITEBOARD_UPDATED, self::SOURCE_WHITEBOARD, $actor, $extraPayload);
+		$this->recordMerged($project, self::EVENT_WHITEBOARD_UPDATED, self::SOURCE_WHITEBOARD, $actor->getUID(), $this->getUserDisplayName($actor), $extraPayload);
 	}
 
 	/**
@@ -272,6 +372,56 @@ class ProjectActivityService {
 	public function recordTimelineReordered(Project $project, int $count, ?IUser $actor): void {
 		$this->record($project, self::EVENT_TIMELINE_REORDERED, self::SOURCE_INTERNAL, $actor, [
 			'count' => $count,
+		]);
+	}
+
+	/**
+	 * A save of the planning dates, with what each changed field was and is.
+	 *
+	 * @param list<array{field: string, from: mixed, to: mixed}> $changes
+	 */
+	public function recordPlanningUpdated(Project $project, ?IUser $actor, array $changes): void {
+		if ($changes === []) {
+			return;
+		}
+		$this->record($project, self::EVENT_PLANNING_UPDATED, self::SOURCE_PLANNING, $actor, ['changes' => array_values($changes)]);
+	}
+
+	public function recordTaskRescheduled(Project $project, ?IUser $actor, int $cardId, string $title, ?string $fromStart, ?string $fromEnd, string $toStart, string $toEnd): void {
+		if ($fromStart === $toStart && $fromEnd === $toEnd) {
+			return;
+		}
+		$this->record($project, self::EVENT_TASK_RESCHEDULED, self::SOURCE_PLANNING, $actor, [
+			'cardId' => $cardId,
+			'cardTitle' => $title,
+			'fromStart' => $fromStart,
+			'fromEnd' => $fromEnd,
+			'toStart' => $toStart,
+			'toEnd' => $toEnd,
+		]);
+	}
+
+	public function recordScenario(Project $project, ?IUser $actor, string $eventType, string $name): void {
+		$this->record($project, $eventType, self::SOURCE_PLANNING, $actor, ['scenarioName' => $name]);
+	}
+
+	/**
+	 * @param list<string> $from
+	 * @param list<string> $to
+	 */
+	public function recordMemberRolesChanged(Project $project, ?IUser $actor, string $memberUid, string $memberDisplayName, array $from, array $to): void {
+		$sortedFrom = $from;
+		$sortedTo = $to;
+		sort($sortedFrom);
+		sort($sortedTo);
+		if ($sortedFrom === $sortedTo) {
+			return;
+		}
+		$this->record($project, self::EVENT_MEMBER_ROLES_CHANGED, self::SOURCE_INTERNAL, $actor, [
+			'memberUid' => $memberUid,
+			'memberDisplayName' => $memberDisplayName,
+			'fromRoles' => array_values($from),
+			'toRoles' => array_values($to),
 		]);
 	}
 
