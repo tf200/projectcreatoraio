@@ -21,7 +21,7 @@
 					<header v-if="tab === 'documents'" class="pc-view__head">
 						<div class="pc-view__heading">
 							<h2 class="pc-view__title">{{ t('Documents') }}</h2>
-							<p class="pc-view__lede">{{ t('Shared and private project files, with OCR and signing.') }}</p>
+							<p class="pc-view__lede">{{ t('Shared and private project files, with AI and signing.') }}</p>
 						</div>
 						<a v-if="sharedZipUrl"
 							class="pc-documents-zip"

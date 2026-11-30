@@ -41,7 +41,7 @@
 		</div>
 
 		<div v-if="documentTypesLoading" class="project-files__muted">
-			{{ t('Loading OCR document types…') }}
+			{{ t('Loading AI document types…') }}
 		</div>
 		<div v-else-if="documentTypesError" class="project-files__muted">
 			{{ documentTypesError }}
@@ -103,7 +103,7 @@
 							:disabled="!selectedFolderNode || uploadBusy || documentTypesLoading || documentTypes.length === 0"
 							@click="triggerUpload">
 							<Upload :size="18" />
-							{{ uploadBusy ? t('Uploading…') : t('Upload for OCR') }}
+							{{ uploadBusy ? t('Uploading…') : t('Upload for AI') }}
 						</button>
 						<button
 							:type="'button'"
@@ -421,7 +421,7 @@
 										v-if="isSupportedFile(entry) && canReprocess(entry.id)"
 										:type="'button'"
 										class="project-files__icon-btn"
-										:title="t('Reprocess OCR')"
+										:title="t('Reprocess with AI')"
 										@click="reprocessFile(entry)">
 										<Refresh :size="18" />
 									</button>
@@ -1259,7 +1259,7 @@ export default {
 				this.queueVisibleProcessingLoad()
 			} catch (error) {
 				this.documentTypes = []
-				this.documentTypesError = error?.response?.data?.message || t('Could not load OCR document types.')
+				this.documentTypesError = error?.response?.data?.message || t('Could not load AI document types.')
 			} finally {
 				this.documentTypesLoading = false
 			}
@@ -1318,7 +1318,7 @@ export default {
 					this.$set(this.processingByFileId, key, payload.processing)
 				}
 			} catch (error) {
-				this.$set(this.feedbackByFileId, key, error?.response?.data?.message || t('Could not load OCR status.'))
+				this.$set(this.feedbackByFileId, key, error?.response?.data?.message || t('Could not load AI status.'))
 			} finally {
 				this.$set(this.processingLoadingByFileId, key, false)
 			}
@@ -1999,7 +1999,7 @@ export default {
 				return successMessage
 			}
 			if (nextStatus === 'failed') {
-				return payload?.processing?.error_message || t('OCR processing failed.')
+				return payload?.processing?.error_message || t('AI processing failed.')
 			}
 			return queuedMessage
 		},
@@ -2041,7 +2041,7 @@ export default {
 					node.id,
 					payload,
 					t('Document processed successfully.'),
-					t('Document type assigned. OCR is queued.'),
+					t('Document type assigned. AI processing is queued.'),
 				)
 				if (!silent || message) {
 					this.$set(this.feedbackByFileId, key, message)
@@ -2073,7 +2073,7 @@ export default {
 				)
 				this.$set(this.feedbackByFileId, key, message)
 			} catch (error) {
-				this.$set(this.feedbackByFileId, key, error?.response?.data?.message || t('Could not reprocess OCR for this file.'))
+				this.$set(this.feedbackByFileId, key, error?.response?.data?.message || t('Could not reprocess this file with AI.'))
 			} finally {
 				this.$set(this.assigningByFileId, key, false)
 			}

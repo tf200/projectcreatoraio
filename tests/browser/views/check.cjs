@@ -210,7 +210,7 @@ const css = (locator, pseudo) => locator.evaluate((node, p) => {
 		const primaries = page.locator('#documents .project-files__actions .project-files__btn--primary')
 		assert.notEqual((await css(primaries.nth(0))).background, (await css(primaries.nth(1))).background, 'only the first accent button keeps the accent')
 		const labels = (await page.locator('#documents .project-files__actions').innerText()).replace(/\s+/g, ' ')
-		for (const label of ['Open in Files', 'Upload for OCR', 'Upload for signing', 'Download ZIP']) assert.ok(labels.includes(label), `missing "${label}"`)
+		for (const label of ['Open in Files', 'Upload for AI', 'Upload for signing', 'Download ZIP']) assert.ok(labels.includes(label), `missing "${label}"`)
 		assert.equal(await page.locator('#documents .project-files__grid').evaluate(n => getComputedStyle(n).minHeight), '0px', 'no empty 480px under short folders')
 		const action = page.locator('#documents .project-files__row').nth(1).locator('.project-files__icon-btn').first()
 		await action.focus()

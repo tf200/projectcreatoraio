@@ -34,7 +34,7 @@ class PythonDocumentExtractionClient
     {
         $baseUrl = trim($this->config->getAppValue(Application::APP_ID, 'python_ocr_base_url', 'http://ocr-nextcloud-api:8085'));
         if ($baseUrl === '') {
-            throw new OCSException($this->l->t('Python OCR service URL is not configured.'), 500);
+            throw new OCSException($this->l->t('Python AI service URL is not configured.'), 500);
         }
 
         $client = $this->clientService->newClient();
@@ -61,7 +61,7 @@ class PythonDocumentExtractionClient
                 'timeout' => self::DEFAULT_TIMEOUT_SECONDS,
             ]);
         } catch (Throwable $e) {
-            throw new OCSException($this->l->t('Python OCR service request failed: %s', [$e->getMessage()]), 502);
+            throw new OCSException($this->l->t('Python AI service request failed: %s', [$e->getMessage()]), 502);
         }
 
         $statusCode = $response->getStatusCode();
@@ -71,7 +71,7 @@ class PythonDocumentExtractionClient
         if ($statusCode < 200 || $statusCode >= 300) {
             $message = is_array($decoded) ? (string) ($decoded['error'] ?? '') : '';
             if ($message === '') {
-                $message = $this->l->t('Python OCR service returned an error.');
+                $message = $this->l->t('Python AI service returned an error.');
             }
 
             throw new OCSException($message, 502);
@@ -79,7 +79,7 @@ class PythonDocumentExtractionClient
 
         $fields = is_array($decoded) ? ($decoded['fields'] ?? null) : null;
         if (!is_array($fields)) {
-            throw new OCSException($this->l->t('Python OCR service returned an invalid fields payload.'), 502);
+            throw new OCSException($this->l->t('Python AI service returned an invalid fields payload.'), 502);
         }
 
         return new DocumentExtractionResult($this->normalizeExtractedFields($fieldDefinitions, $fields));

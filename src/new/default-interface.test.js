@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { sharedZipUrl } from './documents.js'
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -188,4 +189,17 @@ test('the Tasks tab has no button out to the Deck app', () => {
 test('the header’s checklist chip opens the Tasks tab', () => {
 	const header = read('./ProjectHeader.vue')
 	assert.match(header, /<button class="pc-badge pc-primary-tint" @click="\$emit\('navigate', 'tasks'\)"><ChartDonut :size="18" \/>/)
+})
+
+test('no visible text says OCR; it says AI', () => {
+	const root = new URL('../../', import.meta.url).pathname
+	const walk = dir => readdirSync(dir).flatMap(name => { const path = join(dir, name); return statSync(path).isDirectory() ? walk(path) : [path] })
+	const sources = [...walk(join(root, 'src')), ...walk(join(root, 'lib'))].filter(path => /\.(vue|js|mjs|php)$/.test(path) && !/\.test\./.test(path))
+	for (const path of sources) {
+		const strings = readFileSync(path, 'utf8').match(/t\(\s*['"][^'"]*OCR[^'"]*['"]/g) || []
+		assert.deepEqual(strings, [], path)
+	}
+	const nl = JSON.parse(read('../../l10n/nl.json')).translations
+	assert.deepEqual(Object.entries(nl).filter(([key, value]) => /OCR/.test(key + JSON.stringify(value))), [])
+	assert.equal(nl['Upload for AI'], 'Uploaden voor uitlezen (AI)')
 })

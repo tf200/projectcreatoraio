@@ -98,7 +98,7 @@ class OcrDocumentService
         $documentType = $this->requireOrganizationDocumentType($organizationId, $documentTypeId);
         $references = $this->processingMapper->countByDocumentTypeId($documentTypeId);
         if ($references > 0) {
-            throw new OCSException($this->l->t('This document type is still used by OCR records and cannot be deleted.'), 409);
+            throw new OCSException($this->l->t('This document type is still used by AI records and cannot be deleted.'), 409);
         }
 
         $this->documentTypeMapper->deleteType($documentType);
@@ -116,7 +116,7 @@ class OcrDocumentService
             throw new OCSNotFoundException($this->l->t('Document type not found for this organization.'));
         }
         if ((int) $documentType->getIsActive() !== 1) {
-            throw new OCSException($this->l->t('This OCR document type is inactive.'), 400);
+            throw new OCSException($this->l->t('This AI document type is inactive.'), 400);
         }
 
         $file = $this->resolveProjectFile($project, $userId, $fileId);
@@ -127,7 +127,7 @@ class OcrDocumentService
     {
         $documentType = $this->requireOrganizationDocumentType((int) $project->getOrganizationId(), $documentTypeId);
         if ((int) $documentType->getIsActive() !== 1) {
-            throw new OCSException($this->l->t('This OCR document type is inactive.'), 400);
+            throw new OCSException($this->l->t('This AI document type is inactive.'), 400);
         }
 
         return $this->createOrResetProcessingRecord($project, $file, $documentType, $userId, $storageScope);
@@ -137,7 +137,7 @@ class OcrDocumentService
     {
         $existingRecord = $this->processingMapper->findByProjectAndFileId((int) $project->getId(), $fileId);
         if ($existingRecord === null || $existingRecord->getDocumentTypeId() === null) {
-            throw new OCSNotFoundException($this->l->t('OCR processing record not found for this file.'));
+            throw new OCSNotFoundException($this->l->t('AI processing record not found for this file.'));
         }
 
         $documentType = $this->requireOrganizationDocumentType(
@@ -148,7 +148,7 @@ class OcrDocumentService
         $file = $this->resolveProjectFile($project, $userId, $fileId);
         $mimeType = trim((string) $file->getMimeType());
         if (!in_array($mimeType, self::SUPPORTED_MIME_TYPES, true)) {
-            throw new OCSException($this->l->t('Only supported OCR file types can be processed (PDF, JPEG, PNG, DOCX, XLSX, XLS).'), 400);
+            throw new OCSException($this->l->t('Only supported AI file types can be processed (PDF, JPEG, PNG, DOCX, XLSX, XLS).'), 400);
         }
 
         $userFolder = $this->rootFolder->getUserFolder($userId);
@@ -170,7 +170,7 @@ class OcrDocumentService
     {
         $record = $this->processingMapper->findByProjectAndFileId((int) $project->getId(), $fileId);
         if ($record === null || $record->getDocumentTypeId() === null) {
-            throw new OCSNotFoundException($this->l->t('OCR processing record not found for this file.'));
+            throw new OCSNotFoundException($this->l->t('AI processing record not found for this file.'));
         }
 
         return $this->applyExtractedFields($project, $record, $fields);
@@ -179,7 +179,7 @@ class OcrDocumentService
     public function applyExtractedFields(Project $project, ProjectFileProcessing $record, array $fields): ProjectFileProcessing
     {
         if ($record->getDocumentTypeId() === null) {
-            throw new OCSNotFoundException($this->l->t('OCR processing record not found for this file.'));
+            throw new OCSNotFoundException($this->l->t('AI processing record not found for this file.'));
         }
 
         $documentType = $this->requireOrganizationDocumentType(
@@ -249,7 +249,7 @@ class OcrDocumentService
     ): ProjectFileProcessing {
         $mimeType = trim((string) $file->getMimeType());
         if (!in_array($mimeType, self::SUPPORTED_MIME_TYPES, true)) {
-            throw new OCSException($this->l->t('Only supported OCR file types can be processed (PDF, JPEG, PNG, DOCX, XLSX, XLS).'), 400);
+            throw new OCSException($this->l->t('Only supported AI file types can be processed (PDF, JPEG, PNG, DOCX, XLSX, XLS).'), 400);
         }
 
         $filePath = $this->resolveFilePath($file, $userId);

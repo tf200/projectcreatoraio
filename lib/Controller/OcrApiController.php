@@ -300,7 +300,7 @@ class OcrApiController extends Controller
         }
 
         $userId = $currentUser->getUID();
-        $this->access->assertCanManageOrganization($userId, $organizationId, $this->l->t('Organization admin privilege required to manage OCR document types'));
+        $this->access->assertCanManageOrganization($userId, $organizationId, $this->l->t('Organization admin privilege required to manage AI document types'));
 
         return $userId;
     }

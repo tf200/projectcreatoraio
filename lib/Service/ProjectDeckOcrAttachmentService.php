@@ -59,7 +59,7 @@ class ProjectDeckOcrAttachmentService
 
 				return [
 					'status' => 'rejected',
-					'message' => $record->getErrorMessage() ?: $this->l10n->t('Upload rejected because OCR could not extract all required fields.'),
+					'message' => $record->getErrorMessage() ?: $this->l10n->t('Upload rejected because AI could not extract all required fields.'),
 					'missing_fields' => $missingFields,
 					'processing' => $record->jsonSerialize(),
 				];
@@ -92,7 +92,7 @@ class ProjectDeckOcrAttachmentService
 
 		$record = $this->processingMapper->find($processingId);
 		if (!$record instanceof ProjectFileProcessing || (int) $record->getProjectId() !== (int) $project->getId()) {
-			throw new OCSException($this->l10n->t('OCR processing record not found.'), 404);
+			throw new OCSException($this->l10n->t('AI processing record not found.'), 404);
 		}
 
 		$file = $this->resolveFileNode((int) $record->getFileId());
@@ -100,7 +100,7 @@ class ProjectDeckOcrAttachmentService
 		if ($record->getOcrStatus() !== 'done') {
 			return [
 				'status' => 'rejected',
-				'message' => $record->getErrorMessage() ?: $this->l10n->t('Upload rejected because OCR could not extract all required fields.'),
+				'message' => $record->getErrorMessage() ?: $this->l10n->t('Upload rejected because AI could not extract all required fields.'),
 				'missing_fields' => $this->extractMissingFields($record),
 				'processing' => $record->jsonSerialize(),
 			];
@@ -297,7 +297,7 @@ class ProjectDeckOcrAttachmentService
 			}
 		}
 
-		throw new OCSException($this->l10n->t('OCR source file no longer exists.'), 404);
+		throw new OCSException($this->l10n->t('Source file for AI processing no longer exists.'), 404);
 	}
 
 	private function getUploadedFile(): array

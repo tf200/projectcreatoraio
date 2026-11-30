@@ -89,7 +89,7 @@ class FileProcessingPipelineService
             }
         }
 
-        throw new OCSException($this->l->t('OCR source file no longer exists.'), 404);
+        throw new OCSException($this->l->t('Source file for AI processing no longer exists.'), 404);
     }
 
     private function resolveDocumentType(ProjectFileProcessing $record): OrganizationDocumentType
@@ -166,7 +166,7 @@ class FileProcessingPipelineService
         $message = trim($message);
         if ($message === '') {
             // Stored on the processing record and shown to every project member.
-            return $this->contentL10n->get()->t('OCR processing failed.');
+            return $this->contentL10n->get()->t('AI processing failed.');
         }
 
         return substr($message, 0, 2000);

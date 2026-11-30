@@ -22,7 +22,7 @@ class DocumentFilePayloadFactory
     {
         $content = $file->getContent();
         if (!is_string($content)) {
-            throw new OCSException($this->l->t('Unable to read the file for OCR processing.'), 500);
+            throw new OCSException($this->l->t('Unable to read the file for AI processing.'), 500);
         }
 
         return new DocumentFilePayload(
