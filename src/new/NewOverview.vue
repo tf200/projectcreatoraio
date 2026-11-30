@@ -16,8 +16,9 @@
     <button v-for="view in taskViews" :id="'pc-task-tab-' + view.id" :key="view.id" type="button" role="tab" class="iz-tab" :class="{ 'iz-tab--active': taskView === view.id }" :aria-selected="String(taskView === view.id)" aria-controls="pc-task-panel" @click="taskView = view.id">{{ view.label }}<span class="iz-tab__count">{{ view.tasks.length }}</span></button>
    </div>
    <div id="pc-task-panel" role="tabpanel" :aria-labelledby="'pc-task-tab-' + taskView">
+    <p v-if="shownLate" class="pc-task-late-note">{{ n('%n task is overdue', '%n tasks are overdue', shownLate) }}</p>
     <div v-if="!shownTasks.length" class="pc-panel-empty pc-empty-outline"><ClipboardCheckOutline :size="28" /><template v-if="taskView === 'mine'"><strong>{{ t('No open tasks assigned directly to you') }}</strong><p>{{ t('Switch to All tasks to see the rest of the board.') }}</p></template><template v-else><strong>{{ t('No open tasks on the board') }}</strong><p>{{ t('Everything on the task board is done or archived.') }}</p></template></div>
-    <ol v-else class="pc-task-summary"><li v-for="(task, index) in shownTasks.slice(0, 3)" :key="task.id"><span>{{ index + 1 }}</span><div><button @click="open('tasks')">{{ task.title }}</button><small>{{ stepDisplayName(task.stackTitle) }}</small></div></li></ol>
+    <ol v-else class="pc-task-summary"><li v-for="(task, index) in shownTasks.slice(0, 3)" :key="task.id" :class="'pc-task--' + due(task).tone"><span>{{ index + 1 }}</span><div><button @click="open('tasks')">{{ task.title }}</button><small>{{ stepDisplayName(task.stackTitle) }}</small><time :datetime="task.duedate || null" class="pc-task-due" :class="'pc-task-due--' + due(task).tone">{{ due(task).text }}</time></div></li></ol>
    </div>
   </OverviewPanel>
   <OverviewPanel name="timeline" :title="t('5. Timeline')" icon="progress" :state="overview.planning" @retry="retry('planning')">
@@ -65,8 +66,8 @@ import History from 'vue-material-design-icons/History.vue'
 import ClipboardCheckOutline from 'vue-material-design-icons/ClipboardCheckOutline.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import FileDocumentOutline from 'vue-material-design-icons/FileDocumentOutline.vue'
-import { timelineOf, assignedTasks, openTasks, recentFiles, activityText, sourceLabel, dateLabel, fileSize } from './overview.js'
-import { t, formatNumber } from './l10n.mjs'
+import { timelineOf, assignedTasks, openTasks, recentFiles, activityText, sourceLabel, dateLabel, fileSize, dueLabel, lateCount } from './overview.js'
+import { t, n, formatNumber } from './l10n.mjs'
 import { stepDisplayName } from './step-names.mjs'
 import { DISCIPLINE_OPTIONS } from './discipline-options.js'
 export default {
@@ -84,11 +85,12 @@ export default {
   // 'Planned {date}' around the date, so the word keeps its muted style in any language.
   plannedParts() { return t('Planned {date}', { date: '\u0000' }).split('\u0000') },
   shownTasks() { return this.taskView === 'mine' ? this.tasks : this.allTasks },
+  shownLate() { return lateCount(this.shownTasks) },
   files() { return this.overview.files.data ? recentFiles(this.overview.files.data) : [] },
  },
  methods: {
   stepDisplayName,
-  activityText, source: sourceLabel, date: dateLabel, size: fileSize, formatNumber,
+  activityText, source: sourceLabel, date: dateLabel, size: fileSize, formatNumber, n, due: dueLabel,
   open(tab) { this.$emit('navigate', tab) }, retry(section) { this.$emit('retry', section) },
   openDetails() { this.$emit('edit-details') },
   stageClass(index) { return { 'pc-timeline-group--done': index < this.timeline.stage, 'pc-timeline-group--now': index === this.timeline.stage } },

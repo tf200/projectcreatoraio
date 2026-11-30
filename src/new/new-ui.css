@@ -83,6 +83,16 @@
 /* Overview task panel: My tasks / All tasks as compact iz-tabs. */
 .pc-new .pc-task-tabs{margin:-4px 0 10px}
 .pc-new .pc-task-tabs .iz-tab{padding:8px 10px;font-size:var(--iz-fs-sm)}
+/* Each task's deadline, on its own line under the task; an overdue task's number turns red. */
+.pc-new .pc-task-summary li>div{flex:1;min-width:0}
+.pc-new .pc-task-summary .pc-task-due{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;font-weight:500;line-height:1.4;color:var(--iz-text-secondary)}
+.pc-new .pc-task-summary .pc-task-due::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.pc-new .pc-task-summary .pc-task-due--late{color:var(--iz-danger-text);font-weight:600}
+.pc-new .pc-task-summary .pc-task-due--today,.pc-new .pc-task-summary .pc-task-due--soon{color:var(--iz-warning-text)}
+.pc-new .pc-task-summary .pc-task-due--none{color:var(--color-text-maxcontrast);font-weight:400}
+.pc-new .pc-task-summary .pc-task-due--none::before{background:transparent;border:1px solid currentColor;box-sizing:border-box}
+.pc-new .pc-task-summary li.pc-task--late>span{background:var(--iz-danger-bg);color:var(--iz-danger-text);font-weight:600}
+.pc-new .pc-task-late-note{margin:0 0 4px;padding:6px 10px;border-radius:var(--iz-radius-sm,6px);background:var(--iz-danger-bg);color:var(--iz-danger-text);font-size:12px;font-weight:600}
 
 /* The theme fills an inactive chip with the subtle surface, which is also the
    page, a row being edited and, in the dark theme, darker than a panel: the

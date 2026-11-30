@@ -15,10 +15,29 @@ export function planningSummary(summary) {
 }
 // Open means what the board shows as work left: not archived, deleted or done.
 // Oldest first: by when the card was created, then by id, which Deck hands out in order.
+// Open tasks, most urgent first: by deadline day (the most overdue first),
+// tasks without a deadline last; on one day, or without one, the oldest first.
 export function openTasks(stacks) {
  const age = card => Number(card.createdAt) || 0
+ const day = card => (card.duedate ? localDay(card.duedate) : null) ?? Infinity
  return stacks.filter(s => !s.deletedAt).flatMap(stack => (stack.cards || []).filter(card => !card.archived && !card.deletedAt && !card.done).map(card => ({ ...card, stackTitle: stack.title })))
-  .sort((a, b) => age(a) - age(b) || Number(a.id) - Number(b.id))
+  .sort((a, b) => (day(a) === day(b) ? 0 : day(a) < day(b) ? -1 : 1) || age(a) - age(b) || Number(a.id) - Number(b.id))
+}
+// How a task's deadline reads in the Overview's task list. Days are counted
+// on the calendar in the user's time zone, so a task due today stays "due
+// today" until midnight. tone: late, today, soon (within a week), later, none.
+export function dueLabel(card, now = Date.now()) {
+ const day = card?.duedate ? localDay(card.duedate) : null
+ if (day === null) return { tone: 'none', text: t('No deadline') }
+ const diff = day - localDay(now)
+ if (diff < 0) return { tone: 'late', text: n('%n day late', '%n days late', -diff) }
+ if (diff === 0) return { tone: 'today', text: t('Due today') }
+ if (diff === 1) return { tone: 'soon', text: t('Due tomorrow') }
+ if (diff <= 7) return { tone: 'soon', text: n('Due in %n day', 'Due in %n days', diff) }
+ return { tone: 'later', text: t('Due {date}', { date: dateLabel(card.duedate) }) }
+}
+export function lateCount(tasks, now = Date.now()) {
+ return tasks.filter(task => dueLabel(task, now).tone === 'late').length
 }
 export function assignedTasks(stacks, userId) {
  if (!userId) return []

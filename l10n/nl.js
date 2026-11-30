@@ -2197,6 +2197,16 @@ OC.L10N.register(
     "sent for signature": "ter ondertekening verstuurd",
     "signed": "ondertekend",
     "{start} – {end}": "{start} – {end}",
-    "(guest)": "(gast)"
+    "(guest)": "(gast)",
+    "No deadline": "Geen deadline",
+    "Due tomorrow": "Deadline: morgen",
+    "_Due in %n day_::_Due in %n days_": [
+        "Deadline over %n dag",
+        "Deadline over %n dagen"
+    ],
+    "_%n task is overdue_::_%n tasks are overdue_": [
+        "%n taak is te laat",
+        "%n taken zijn te laat"
+    ]
 },
 "nplurals=2; plural=(n != 1);");

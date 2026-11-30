@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { progressSummary, planningSummary, timelineOf, nextMilestoneOf, assignedTasks, openTasks, recentFiles, activityText } from './overview.js'
+import { progressSummary, planningSummary, timelineOf, nextMilestoneOf, assignedTasks, openTasks, recentFiles, activityText, dueLabel, lateCount } from './overview.js'
 
 // Dates are formatted in the user's Nextcloud locale; these tests pin British English.
 globalThis._nc_l10n_locale = 'en_GB'
@@ -188,4 +188,25 @@ test('no milestone without an open task that has a due date', () => {
  assert.equal(nextMilestoneOf([], NOW), null)
  assert.equal(nextMilestoneOf(null, NOW), null)
  assert.equal(nextMilestoneOf([{ order: 0, deletedAt: 5, cards: [{ id: 1, title: 'In a deleted column', duedate: '2026-11-01' }] }], NOW), null)
+})
+
+test('tasks are listed by deadline, overdue first, and each says when it is due', () => {
+ const now = new Date('2026-12-01T10:00:00').getTime()
+ const at = d => new Date(d).toISOString()
+ const cards = [
+  { id: 1, title: 'No date', createdAt: 1 },
+  { id: 2, title: 'Later', createdAt: 2, duedate: at('2027-02-24T00:00:00') },
+  { id: 3, title: 'Late', createdAt: 3, duedate: at('2026-11-23T00:00:00') },
+  { id: 4, title: 'Today', createdAt: 4, duedate: at('2026-12-01T08:00:00') },
+  { id: 5, title: 'Soon', createdAt: 5, duedate: at('2026-12-04T09:00:00') },
+  { id: 6, title: 'Tomorrow', createdAt: 6, duedate: at('2026-12-02T23:30:00') },
+ ]
+ const tasks = openTasks([{ title: 'To do', cards }])
+ assert.deepEqual(tasks.map(c => c.id), [3, 4, 6, 5, 2, 1])
+ assert.deepEqual(tasks.map(c => [dueLabel(c, now).tone, dueLabel(c, now).text]), [
+  ['late', '8 days late'], ['today', 'Due today'], ['soon', 'Due tomorrow'], ['soon', 'Due in 3 days'], ['later', 'Due 24 Feb 2027'], ['none', 'No deadline'],
+ ])
+ // Due earlier today still reads "due today", not late.
+ assert.equal(dueLabel({ duedate: at('2026-12-01T00:30:00') }, now).tone, 'today')
+ assert.equal(lateCount(tasks, now), 1)
 })
