@@ -184,3 +184,8 @@ test('the Tasks tab has no button out to the Deck app', () => {
 	// The old interface keeps its own button.
 	assert.match(read('../components/ProjectDeck/DeckBoard.vue'), /t\('Open in Deck'\)/)
 })
+
+test('the header’s checklist chip opens the Tasks tab', () => {
+	const header = read('./ProjectHeader.vue')
+	assert.match(header, /<button class="pc-badge pc-primary-tint" @click="\$emit\('navigate', 'tasks'\)"><ChartDonut :size="18" \/>/)
+})
