@@ -1027,7 +1027,8 @@ export default {
 
 /* The team: a DRASCIVS matrix, one column per responsibility */
 .pc-members { min-width: 0; container: pc-members / inline-size; }
-.pc-members__grid { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(8, 58px) minmax(130px, 1fr) 136px; column-gap: 8px; align-items: center; }
+/* The actions column is as wide as its buttons: Chat, Edit and Remove need about 200px, and a fixed 136px let them run over the project roles. */
+.pc-members__grid { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(8, 58px) minmax(130px, 1fr) max-content; column-gap: 8px; align-items: center; }
 .pc-members__head { padding: 8px var(--iz-pad-panel); background: var(--iz-surface-subtle); border-bottom: 1px solid var(--iz-border); font-size: var(--iz-fs-micro); font-weight: 700; color: var(--iz-text-secondary); text-transform: uppercase; letter-spacing: 0.5px; align-items: end; }
 .pc-members__role-head { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0; border-radius: var(--iz-radius-sm); text-transform: none; letter-spacing: 0; }
 .pc-members__letter { font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif; font-size: var(--iz-fs-md); font-weight: 700; color: var(--iz-text); }
@@ -1046,6 +1047,8 @@ export default {
 .pc-member__owner { text-transform: none; }
 .pc-member__meta { font-size: var(--iz-fs-xs); color: var(--iz-text-secondary); overflow-wrap: anywhere; }
 .pc-member__pills { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+/* A long role name wraps inside its pill instead of running out of the column. */
+.pc-member__pills .iz-pill, .pc-member__name-line .iz-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .pc-member__pills--drascivs { display: none; }
 .pc-pill { text-transform: none; }
 .pc-member__none { font-size: var(--iz-fs-xs); color: var(--iz-text-secondary); font-style: italic; }
@@ -1082,9 +1085,9 @@ export default {
 	.pc-member-add__grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Under 1040px the eight columns (180 + 8 × 58 + 130 + 136 + gaps and padding)
-   do not fit: each member becomes a card with pills, as before. */
-@container pc-members (max-width: 1040px) {
+/* Under 1120px the eight columns (180 + 8 × 58 + 130 + about 200 for the
+   actions, gaps and padding) do not fit: each member becomes a card with pills, as before. */
+@container pc-members (max-width: 1120px) {
 	.pc-members__head { display: none; }
 	.pc-members__grid { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
 	.pc-member__row { padding-inline: var(--iz-pad-card); }
@@ -1099,5 +1102,12 @@ export default {
 	.pc-member__editor-drascivs { display: flex; }
 	.pc-members__foot { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-inline: var(--iz-pad-card); }
 	.pc-members__count-hint, .pc-members__holders { display: none; }
+}
+
+/* On a phone the buttons take their own line under the roles, so the name
+   keeps the card's width instead of breaking a letter per line. */
+@container pc-members (max-width: 600px) {
+	.pc-members__grid { grid-template-columns: minmax(0, 1fr); }
+	.pc-member__actions { grid-column: 1; grid-row: auto; flex-wrap: wrap; justify-content: flex-start; padding-inline-start: 44px; }
 }
 </style>
