@@ -437,14 +437,14 @@ function whoCanLabels() {
 }
 function drasciRoleLabels() {
 	return {
-		driver: t('Driver'),
-		responsible: t('Responsible'),
-		accountable: t('Accountable'),
-		supportive: t('Supportive'),
-		consulted: t('Consulted'),
-		informed: t('Informed'),
-		verifier: t('Verifier'),
-		signer: t('Signer'),
+		driver: 'Driver',
+		responsible: 'Responsible',
+		accountable: 'Accountable',
+		supportive: 'Supportive',
+		consulted: 'Consulted',
+		informed: 'Informed',
+		verifier: 'Verifier',
+		signer: 'Signer',
 	}
 }
 // The keys of a profile preview's counts and of an apply result (BoardPermissionProfileService).
@@ -697,14 +697,14 @@ export default {
 				const data = this.unwrap(raw)
 				this.settings = data.settings || { permissionMode: 'legacy', policyVersion: 1, revision: 0, approvedStackId: null, doneStackId: null }
 				this.drasciRoles = data.drascivsRoles || data.drasciRoles || [
-					{ key: 'driver', name: t('Driver') },
-					{ key: 'responsible', name: t('Responsible') },
-					{ key: 'accountable', name: t('Accountable') },
-					{ key: 'supportive', name: t('Supportive') },
-					{ key: 'consulted', name: t('Consulted') },
-					{ key: 'informed', name: t('Informed') },
-					{ key: 'verifier', name: t('Verifier') },
-					{ key: 'signer', name: t('Signer') },
+					{ key: 'driver', name: 'Driver' },
+					{ key: 'responsible', name: 'Responsible' },
+					{ key: 'accountable', name: 'Accountable' },
+					{ key: 'supportive', name: 'Supportive' },
+					{ key: 'consulted', name: 'Consulted' },
+					{ key: 'informed', name: 'Informed' },
+					{ key: 'verifier', name: 'Verifier' },
+					{ key: 'signer', name: 'Signer' },
 				]
 				this.roles = (data.functionalRoles || data.roles || []).map(r => ({ ...r, name: roleDisplayName(r.roleKey, r.name) }))
 				this.memberships = data.memberships || []

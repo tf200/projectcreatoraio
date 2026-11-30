@@ -1,16 +1,16 @@
 import { t, locale } from './l10n.mjs'
 
 // The eight DRASCIVS responsibilities, in the order the current interface lists
-// them, labels read in the user's language; the letter heads the member matrix's column (S twice, so the name goes under it).
+// them. The role names stay in English in every language, as the client asked; the letter heads the member matrix's column (S twice, so the name goes under it).
 export const DRASCIVS = [
-	{ value: 'driver', get label() { return t('Driver') }, letter: 'D' },
-	{ value: 'responsible', get label() { return t('Responsible') }, letter: 'R' },
-	{ value: 'accountable', get label() { return t('Accountable') }, letter: 'A' },
-	{ value: 'supportive', get label() { return t('Supportive') }, letter: 'S' },
-	{ value: 'consulted', get label() { return t('Consulted') }, letter: 'C' },
-	{ value: 'informed', get label() { return t('Informed') }, letter: 'I' },
-	{ value: 'verifier', get label() { return t('Verifier') }, letter: 'V' },
-	{ value: 'signer', get label() { return t('Signer') }, letter: 'S' },
+	{ value: 'driver', label: 'Driver', letter: 'D' },
+	{ value: 'responsible', label: 'Responsible', letter: 'R' },
+	{ value: 'accountable', label: 'Accountable', letter: 'A' },
+	{ value: 'supportive', label: 'Supportive', letter: 'S' },
+	{ value: 'consulted', label: 'Consulted', letter: 'C' },
+	{ value: 'informed', label: 'Informed', letter: 'I' },
+	{ value: 'verifier', label: 'Verifier', letter: 'V' },
+	{ value: 'signer', label: 'Signer', letter: 'S' },
 ]
 
 // Older members carry their roles under earlier field names.

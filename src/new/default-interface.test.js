@@ -203,3 +203,13 @@ test('no visible text says OCR; it says AI', () => {
 	assert.deepEqual(Object.entries(nl).filter(([key, value]) => /OCR/.test(key + JSON.stringify(value))), [])
 	assert.equal(nl['Upload for AI'], 'Uploaden voor uitlezen (AI)')
 })
+
+test('DRASCIVS role names stay in English in every language', () => {
+	const roles = ['Driver', 'Responsible', 'Accountable', 'Supportive', 'Consulted', 'Informed', 'Verifier', 'Signer']
+	const nl = JSON.parse(read('../../l10n/nl.json')).translations
+	for (const role of roles) assert.equal(nl[role], undefined, `${role} has no translation`)
+	for (const path of ['./members.js', '../components/ProjectDeck/DeckCardPolicyManager.vue', '../../lib/Service/ProjectService.php', '../../lib/Controller/PolicyApiController.php']) {
+		const source = read(path)
+		for (const role of roles) assert.ok(!source.includes(`t('${role}')`), `${path} translates ${role}`)
+	}
+})

@@ -1505,14 +1505,14 @@ class ProjectService {
 	/** Display label of a D-RASCI-VS role key in the user's language; the keys stay the API values. */
 	private function drasciRoleLabel(string $role): string {
 		return match ($role) {
-			'driver' => $this->l->t('Driver'),
-			'responsible' => $this->l->t('Responsible'),
-			'accountable' => $this->l->t('Accountable'),
-			'supportive' => $this->l->t('Supportive'),
-			'consulted' => $this->l->t('Consulted'),
-			'informed' => $this->l->t('Informed'),
-			'verifier' => $this->l->t('Verifier'),
-			'signer' => $this->l->t('Signer'),
+			'driver' => 'Driver',
+			'responsible' => 'Responsible',
+			'accountable' => 'Accountable',
+			'supportive' => 'Supportive',
+			'consulted' => 'Consulted',
+			'informed' => 'Informed',
+			'verifier' => 'Verifier',
+			'signer' => 'Signer',
 			default => self::DRASCI_ROLES[$role] ?? $role,
 		};
 	}
