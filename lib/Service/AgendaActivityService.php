@@ -41,6 +41,7 @@ class AgendaActivityService {
 		private readonly IAppConfig $appConfig,
 		private readonly IUserManager $userManager,
 		private readonly LoggerInterface $logger,
+		private readonly ProjectAccessService $access,
 	) {
 	}
 
@@ -73,8 +74,10 @@ class AgendaActivityService {
 		if ($meeting === null) {
 			return;
 		}
+		// Anyone can put a project number in their own event; only someone
+		// who can see the project adds to its activity.
 		$project = $this->projectMapper->find($meeting['projectId']);
-		if (!$project instanceof Project) {
+		if (!$project instanceof Project || !$this->access->canView($actor->getUID(), $project)) {
 			return;
 		}
 
@@ -242,8 +245,10 @@ class AgendaActivityService {
 	/** @param array{type: string, proposal: array<string, mixed>, participant?: array<string, mixed>} $change */
 	private function recordProposalChange(array $change): void {
 		$proposal = $change['proposal'];
+		// The proposal's project number is the owner's to set: only an owner
+		// who can see the project adds to its activity, answers included.
 		$project = $this->projectMapper->find((int)$proposal['projectId']);
-		if (!$project instanceof Project) {
+		if (!$project instanceof Project || !$this->access->canView((string)$proposal['owner'], $project)) {
 			return;
 		}
 		$payload = [
