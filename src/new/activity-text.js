@@ -29,6 +29,12 @@ const TOPIC_LABELS = {
 	agenda: () => t('Calendar'),
 }
 
+// Someone without an account (a Talk guest, a proposal voter by email link):
+// the name is their own, so it is shown as a guest's.
+export function isGuest(event) {
+	return event?.payload?.actorType === 'guest'
+}
+
 export function topicLabel(topic) {
 	return TOPIC_LABELS[topic] ? TOPIC_LABELS[topic]() : String(topic || t('Project'))
 }

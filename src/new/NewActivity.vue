@@ -52,7 +52,7 @@
 								class="pc-activity-row__avatar" />
 							<!-- The explicit space survives the template's whitespace condensing. -->
 							<p class="pc-activity-row__text">
-								<strong>{{ event.actorDisplayName || t('Unknown user') }}</strong>{{ ' ' }}<span>{{ formatDescription(event) }}</span>
+								<strong>{{ event.actorDisplayName || t('Unknown user') }}</strong><template v-if="isGuest(event)">{{ ' ' }}<em class="pc-activity-row__guest">{{ t('(guest)') }}</em></template>{{ ' ' }}<span>{{ formatDescription(event) }}</span>
 							</p>
 							<span class="iz-pill pc-source" :class="'pc-source--' + topicOf(event)">{{ topicLabel(topicOf(event)) }}</span>
 						</li>
@@ -79,7 +79,7 @@
 import ProjectActivity from '../components/ProjectActivity/ProjectActivity.vue'
 import { api, errorMessage } from './api.js'
 import { t, locale } from './l10n.mjs'
-import { describeActivity, topicOf, topicLabel } from './activity-text.js'
+import { describeActivity, topicOf, topicLabel, isGuest } from './activity-text.js'
 
 // Grouping and most descriptions (including redacted private notes and native
 // Deck events) come from the component the current interface uses; the newer
@@ -103,6 +103,7 @@ export default {
 	methods: {
 		topicOf,
 		topicLabel,
+		isGuest,
 		// The entries this layout adds (activity-text.js), then the rest as the
 		// current interface describes them.
 		formatDescription(event) {
@@ -180,6 +181,7 @@ export default {
 .pc-activity-row__text { margin: 0; min-width: 0; font-size: var(--iz-fs-md); overflow-wrap: anywhere; }
 .pc-activity-row__text strong { font-weight: 600; }
 .pc-activity-row__text span { color: var(--iz-text-secondary); }
+.pc-activity-row__guest { font-style: normal; color: var(--iz-text-secondary); }
 .pc-activity-footer { padding: var(--iz-pad-row); padding-inline: var(--iz-pad-panel); }
 .pc-activity-footer__error { color: var(--iz-danger-text); }
 

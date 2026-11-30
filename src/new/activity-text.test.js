@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { describeActivity, topicOf, topicLabel, planningChangeText } from './activity-text.js'
+import { describeActivity, topicOf, topicLabel, planningChangeText, isGuest } from './activity-text.js'
 import { activityText } from './overview.js'
 
 // Dates are formatted in the user's Nextcloud locale; these tests pin British English.
@@ -58,4 +58,9 @@ test('someone else’s direct chat stays private', () => {
 test('the overview names the new entries too', () => {
 	assert.equal(activityText({ eventType: 'planning_updated', payload: {} }), 'Planning changed')
 	assert.equal(activityText({ eventType: 'meeting_created', payload: { title: 'Bouwoverleg' } }), 'Bouwoverleg · meeting scheduled')
+})
+
+test('a name someone without an account chose is marked as a guest’s', () => {
+	assert.equal(isGuest({ actorDisplayName: 'Jan de Vries', payload: { actorType: 'guest' } }), true)
+	assert.equal(isGuest({ actorUid: 'jan', actorDisplayName: 'Jan de Vries', payload: {} }), false)
 })

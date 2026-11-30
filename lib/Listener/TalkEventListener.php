@@ -110,6 +110,7 @@ class TalkEventListener implements IEventListener {
 			}
 			$actorDisplayName = $name !== '' ? $name : 'Guest';
 		}
+		$isGuest = $actorUid === null;
 
 		$eventType = $directChat !== null
 			? ProjectActivityService::EVENT_TALK_DIRECT_MESSAGE_SENT
@@ -119,6 +120,10 @@ class TalkEventListener implements IEventListener {
 			'messagePreview' => $preview,
 			'messageLength' => mb_strlen($message),
 		];
+		if ($isGuest) {
+			// A name the guest chose: shown as a guest's, never as a member's.
+			$payload['actorType'] = 'guest';
+		}
 
 		if ($directChat !== null) {
 			$this->directChatMapper?->touch($directChat);

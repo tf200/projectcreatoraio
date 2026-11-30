@@ -221,6 +221,9 @@ class Version010051Date20261130090000 extends SimpleMigrationStep {
 				'firstAt' => $group[0]['time'],
 				'mergeKey' => $last['key'],
 			];
+			if (!$isUser) {
+				$payload['actorType'] = 'guest';
+			}
 			$eventType = ProjectActivityService::EVENT_TALK_MESSAGE_SENT;
 			if ($room['direct'] !== null) {
 				$eventType = ProjectActivityService::EVENT_TALK_DIRECT_MESSAGE_SENT;

@@ -260,11 +260,12 @@ class AgendaActivityService {
 		];
 
 		if ($change['type'] === ProjectActivityService::EVENT_PROPOSAL_ANSWERED) {
+			// A vote comes in through a link sent by email, not a login: the name
+			// is the one the organizer typed, never tied to an account.
 			$participant = $change['participant'] ?? [];
-			$user = ($participant['address'] ?? '') !== '' ? ($this->userManager->getByEmail((string)$participant['address'])[0] ?? null) : null;
 			$name = trim((string)($participant['name'] ?? '')) ?: (string)($participant['address'] ?? '');
 			$this->activity->recordWithActorInfo($project, $change['type'], ProjectActivityService::SOURCE_AGENDA,
-				$user?->getUID(), $user?->getDisplayName() ?? $name, $payload);
+				null, $name, $payload + ['actorType' => 'guest']);
 			return;
 		}
 

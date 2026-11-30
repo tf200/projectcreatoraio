@@ -2196,6 +2196,7 @@ OC.L10N.register(
     "AI fields corrected": "AI-velden gecorrigeerd",
     "sent for signature": "ter ondertekening verstuurd",
     "signed": "ondertekend",
-    "{start} – {end}": "{start} – {end}"
+    "{start} – {end}": "{start} – {end}",
+    "(guest)": "(gast)"
 },
 "nplurals=2; plural=(n != 1);");

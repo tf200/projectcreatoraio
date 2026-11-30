@@ -9,7 +9,7 @@
   </OverviewPanel>
   <OverviewPanel name="activity" :title="t('3. Recent activity')" icon="history" :link="t('View all activity')" :state="overview.activity" @open="open('activity')" @retry="retry('activity')">
    <div v-if="!events.length" class="pc-panel-empty"><History :size="28" /><strong>{{ t('No activity yet') }}</strong><p>{{ t('Project updates will appear here.') }}</p></div>
-   <ul v-else class="pc-summary-rows"><li v-for="event in events" :key="event.id"><span class="pc-row-icon"><History :size="20" /></span><div class="pc-row-content"><button @click="open('activity')">{{ activityText(event) }}</button><small>{{ event.actorDisplayName || event.actorUid || t('Project') }} · {{ source(event.source) }}</small></div><time>{{ date(event.occurredAt) }}</time></li></ul>
+   <ul v-else class="pc-summary-rows"><li v-for="event in events" :key="event.id"><span class="pc-row-icon"><History :size="20" /></span><div class="pc-row-content"><button @click="open('activity')">{{ activityText(event) }}</button><small>{{ event.actorDisplayName || event.actorUid || t('Project') }}{{ event.payload && event.payload.actorType === 'guest' ? ' ' + t('(guest)') : '' }} · {{ source(event.source) }}</small></div><time>{{ date(event.occurredAt) }}</time></li></ul>
   </OverviewPanel>
   <OverviewPanel name="tasks" :title="t('4. Tasks')" icon="tasks" :link="t('View all tasks')" :state="overview.tasks" @open="open('tasks')" @retry="retry('tasks')">
    <div class="iz-tabs pc-task-tabs" role="tablist" :aria-label="t('Tasks')">
