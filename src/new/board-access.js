@@ -94,7 +94,7 @@ export function namesOf(names, max = 3) {
 }
 
 export function cardsText(total) {
-	return n('%n card', '%n cards', total)
+	return n('%n task', '%n tasks', total)
 }
 
 // The line on the Task Board, in three parts so the names can stand out:

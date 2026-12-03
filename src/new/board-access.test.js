@@ -78,7 +78,7 @@ test('the board line names who is limited and what they cannot do', () => {
 		member('EMPLOYEE_ORG01', { move: allowed('AVP'), verify: allowed('AVP') }),
 		member('test1', { sign: allowed() }),
 	])))
-	assert.equal(line.lead, 'Everyone can see all 4 cards. ')
+	assert.equal(line.lead, 'Everyone can see all 4 tasks. ')
 	assert.equal(line.who, 'EMPLOYEE_ORG01 and test1')
 	assert.equal(line.tail, " can't move, verify or sign every card.")
 })
@@ -90,14 +90,14 @@ test('the board line includes seeing when someone cannot see every card', () => 
 })
 
 test('the board line says so when everyone can do everything', () => {
-	assert.equal(Object.values(ba.lineOf(ba.accessOf(team([member('a'), member('b'), member('c')])))).join(''), 'All 3 members can view, move, verify and sign all 4 cards.')
-	assert.equal(Object.values(ba.lineOf(ba.accessOf(team([member('EMPLOYEE_ORG01')])))).join(''), 'EMPLOYEE_ORG01 can view, move, verify and sign all 4 cards.')
+	assert.equal(Object.values(ba.lineOf(ba.accessOf(team([member('a'), member('b'), member('c')])))).join(''), 'All 3 members can view, move, verify and sign all 4 tasks.')
+	assert.equal(Object.values(ba.lineOf(ba.accessOf(team([member('EMPLOYEE_ORG01')])))).join(''), 'EMPLOYEE_ORG01 can view, move, verify and sign all 4 tasks.')
 })
 
 test('a member who only sees their own access reads it about themselves', () => {
 	const own = ba.accessOf({ totalCards: 4, scope: 'self', members: [member('test1', { move: allowed('AVP', 'VO'), sign: allowed() })] })
-	assert.equal(ba.lineOf(own).lead, 'You can see all 4 cards, move 2, verify 4 and sign none.')
-	assert.equal(ba.lineOf(ba.accessOf({ totalCards: 4, scope: 'self', members: [member('test1')] })).lead, 'You can view, move, verify and sign all 4 cards.')
+	assert.equal(ba.lineOf(own).lead, 'You can see all 4 tasks, move 2, verify 4 and sign none.')
+	assert.equal(ba.lineOf(ba.accessOf({ totalCards: 4, scope: 'self', members: [member('test1')] })).lead, 'You can view, move, verify and sign all 4 tasks.')
 })
 
 test('no line without cards or members', () => {

@@ -8,11 +8,7 @@
 				<div class="deck-board__meta">
 					<div class="deck-board__title">
 						<span class="deck-board__title-text">{{ boardTitle }}</span>
-						<span class="deck-board__badge">#{{ boardId }}</span>
 						<span v-if="!canEdit" class="deck-board__badge deck-board__badge--muted">{{ t('Read only') }}</span>
-					</div>
-					<div class="deck-board__subtitle">
-						{{ t('Deck tasks embedded in project workspace.') }}
 					</div>
 				</div>
 				<div class="deck-board__actions">

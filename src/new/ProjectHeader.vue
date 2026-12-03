@@ -5,8 +5,8 @@
    <ProjectActions ref="actions" class="pc-header-actions" :project="project" :context="context" :chat-url="chatUrl" @navigate="$emit('navigate', $event)" @updated="$emit('updated')" @deleted="$emit('deleted', $event)" />
   </div>
   <div class="pc-badges">
-   <span class="pc-badge" :class="{ 'pc-positive': Number(project.status) === 1 }"><CircleOutline :size="15" />{{ statusLabel }}</span>
-   <button class="pc-badge" @click="$emit('navigate', 'planning')">{{ overview.planning.loading ? t('Loading phase…') : overview.planning.error ? t('Phase unavailable') : planning.currentPhase || t('Phase not set') }}</button>
+   <span class="pc-badge" :class="{ 'pc-positive': Number(project.status) === 1 }"><CircleOutline :size="15" />{{ t('Status: {status}', { status: lowerFirst(statusLabel) }) }}</span>
+   <button class="pc-badge" @click="$emit('navigate', 'planning')">{{ overview.planning.loading ? t('Loading phase…') : overview.planning.error ? t('Phase unavailable') : planning.currentPhase ? t('Project phase: {phase}', { phase: planning.currentPhase }) : t('Phase not set') }}</button>
    <button class="pc-badge pc-primary-tint" @click="$emit('navigate', 'tasks')"><ChartDonut :size="18" />{{ overview.planning.loading ? t('Loading progress…') : progress.percent === null ? t('Progress unavailable') : t('{percent}% checklist completed', { percent: progress.percent }) }}</button>
    <button v-if="planning.conflict" class="pc-badge pc-tone-danger" @click="$emit('navigate', 'planning')"><AlertCircleOutline :size="17" />{{ t('1 planning conflict') }}</button>
    <button v-if="riskCount !== null" class="pc-badge pc-tone-warning" @click="$emit('navigate', 'notes')"><FlagOutline :size="17" />{{ n('%n risk note', '%n risk notes', riskCount) }}</button>
@@ -94,6 +94,8 @@ export default {
   document.removeEventListener('keydown', this.onKey)
  },
  methods: {
+  // "Actief" reads "Status: actief" after the label.
+  lowerFirst(text) { const value = String(text || ''); return value.charAt(0).toLocaleLowerCase() + value.slice(1) },
   t,
   n,
   tabUrl(tab) { return interfaceUrl(this.base, { projectId: this.project.id, tab }) },

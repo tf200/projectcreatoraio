@@ -55,7 +55,7 @@ test('all tasks is every open card on the board, and my tasks is always a subset
 const fresh = { requestDate: '2026-08-24', requiredPreparationWeeks: 0, processCompleted: { status: 'incomplete', date: null, doneCount: 0, totalRequired: 10, missingTitles: [] }, coordinationPendingPeriod: { weeks: 7 }, minimumStartDate: '2028-05-29', desiredStartDate: null, actualStartDate: null, overallFloatWeeks: null, overallFloatDays: null, planningStatus: 'on_track', actualHandoverDate: null, actualEndDate: null, executionWeeks: null, plannedEndDate: null, handoverWarnings: [] }
 test('a fresh project sits in Initiation, on track without a target', () => {
  const t = timelineOf(fresh)
- assert.deepEqual(t.status, { tone: 'success', label: 'On track (no target)', text: 'No desired start yet, so there is no float to check.' })
+ assert.deepEqual(t.status, { tone: 'danger', label: 'No desired start', text: 'No desired start yet, so there is no float to check.' })
  assert.equal(t.stage, 0)
  assert.deepEqual(t.initiation, { requestDate: '2026-08-24', done: 0, total: 10, configured: true, stepsDone: false, steps: { tone: 'warning', label: 'IN PROGRESS', badge: 'muted' }, note: '7 weeks since the request', warn: false, completedOn: null, handover: null, handoverNote: 'After the process steps', handoverWarn: false })
  assert.equal(t.execution.preparationText, '0 weeks')
@@ -209,4 +209,10 @@ test('tasks are listed by deadline, overdue first, and each says when it is due'
  // Due earlier today still reads "due today", not late.
  assert.equal(dueLabel({ duedate: at('2026-12-01T00:30:00') }, now).tone, 'today')
  assert.equal(lateCount(tasks, now), 1)
+})
+
+test('Deck’s own activity reads as words, not its internal code', () => {
+ assert.equal(activityText({ eventType: 'deck_card_update_description', payload: { cardTitle: 'DO' } }), 'DO · task description updated')
+ assert.equal(activityText({ eventType: 'deck_card_update_stackId', payload: { cardTitle: 'VO' } }), 'VO · task moved to another step')
+ assert.equal(activityText({ eventType: 'deck_board_create', payload: {} }), 'Task board created')
 })

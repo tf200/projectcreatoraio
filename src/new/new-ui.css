@@ -129,3 +129,9 @@
 /* Next milestone: a long task name wraps left-aligned; "+4" counts the other tasks due that day (or the other overdue ones). */
 .pc-new .pc-badges .pc-badge-more{display:inline-grid;place-items:center;min-width:22px;height:18px;padding:0 6px;margin-left:-2px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
 .pc-new .pc-badges .pc-badge--milestone{text-align:left}
+
+/* Header and Overview wording from the 27 November review. */
+.pc-new .pc-timeline-overall .pc-timeline-overall__label{font-size:12px;color:var(--color-text-maxcontrast)}
+
+/* The Tasks tab already names the board above it: hide the embedded Deck's own title. */
+.pc-new .pc-tasks-theme .deck-board__mount .controls .board-title{display:none}

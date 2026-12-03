@@ -61,7 +61,13 @@ const EVENT_LABELS = {
  member_added: () => t('member added'), member_removed: () => t('member removed'), owner_changed: () => t('owner changed'),
  note_created: () => t('note created'), note_updated: () => t('note updated'), note_deleted: () => t('note deleted'), project_notes_updated: () => t('project notes updated'),
  timeline_item_created: () => t('timeline item created'), timeline_item_updated: () => t('timeline item updated'), timeline_item_deleted: () => t('timeline item deleted'), timeline_reordered: () => t('timeline reordered'),
- deck_card_created: () => t('deck card created'), deck_card_updated: () => t('deck card updated'), deck_card_deleted: () => t('deck card deleted'),
+ deck_card_created: () => t('deck card created'),
+ // Deck's own activity, by its subject.
+ deck_card_update_description: () => t('task description updated'), deck_card_create: () => t('task created'), deck_label_assign: () => t('label added'),
+ deck_stack_create: () => t('step created'), deck_card_update_stackId: () => t('task moved to another step'), deck_card_update_duedate: () => t('deadline changed'),
+ deck_board_create: () => t('task board created'), deck_label_unassign: () => t('label removed'), deck_board_share: () => t('task board shared'),
+ deck_card_update_done: () => t('task completed'), deck_attachment_create: () => t('attachment added'), deck_card_user_assign: () => t('task assigned'),
+ deck_card_update_undone: () => t('task reopened'), deck_card_comment_create: () => t('comment on a task'), deck_card_updated: () => t('deck card updated'), deck_card_deleted: () => t('deck card deleted'),
  deck_acl_added: () => t('deck acl added'), deck_acl_removed: () => t('deck acl removed'), deck_acl_updated: () => t('deck acl updated'),
  deck_board_created: () => t('deck board created'), deck_board_updated: () => t('deck board updated'), deck_board_deleted: () => t('deck board deleted'),
  file_created: () => t('file created'), file_updated: () => t('file updated'), file_deleted: () => t('file deleted'), file_renamed: () => t('file renamed'), file_moved: () => t('file moved'), file_copied: () => t('file copied'),
@@ -158,7 +164,8 @@ export function timelineOf(summary, now = Date.now()) {
  const desiredWarnings = listOf(s.dateWarnings?.desiredStart)
  const actualWarnings = listOf(s.dateWarnings?.actualStart)
  return {
-  status: { tone, label: desired ? label : t('{status} (no target)', { status: label }), text },
+  // Without a desired start there is nothing to be on track against: a risk.
+  status: desired ? { tone, label, text } : { tone: 'danger', label: t('No desired start'), text },
   // Which group the project is in: 0 Initiation until the handover, 1 Execution
   // until the actual start, 2 Delivery on site, 3 ended.
   stage: ended ? 3 : actual ? 2 : handover ? 1 : 0,

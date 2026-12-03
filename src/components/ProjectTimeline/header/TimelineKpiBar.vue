@@ -7,7 +7,7 @@
 			</div>
 
 			<div class="timeline-kpi-bar__badges">
-				<div class="status-pill" :class="statusPillClass">
+				<div class="status-pill" :class="[statusPillClass, { 'status-pill--no-target': noTarget }]">
 					<span class="status-dot"></span>
 					<span class="status-text">{{ t('PLANNING STATUS: {status}', { status: planningStatusLabel }) }}</span>
 				</div>
@@ -799,6 +799,11 @@ export default {
 			}
 			return t('{done} of {total} checklist cards completed', { done: this.processDoneCount, total: this.processTotalRequired })
 		},
+		// On track only because there is no desired start to check against.
+		// A marker class only: the new layout shows it as a risk.
+		noTarget() {
+			return !['behind_at_risk', 'attention_needed'].includes(this.kpis.planningStatus) && !this.kpis.desiredStartDate
+		},
 		planningStatusLabel() {
 			const status = this.kpis.planningStatus
 			if (status === 'behind_at_risk') {
@@ -807,7 +812,7 @@ export default {
 			if (status === 'attention_needed') {
 				return t('ATTENTION NEEDED')
 			}
-			if (!this.kpis.desiredStartDate) {
+			if (this.noTarget) {
 				return t('ON TRACK (NO TARGET)')
 			}
 			return t('ON TRACK')

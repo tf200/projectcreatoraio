@@ -109,7 +109,7 @@ test('the overview timeline uses the Planning tab’s numbered key-date rows', (
 test('the overview timeline shows the plain line Process steps uses, without ≈', () => {
 	const overview = read('./NewOverview.vue')
 	assert.doesNotMatch(overview, /≈|pc-timeline-approx|pc-timeline-meter--estimate/)
-	assert.match(overview, /<div class="pc-timeline-overall"><p><strong>\{\{ timeline\.overall\.percent === null \? '—' : timeline\.overall\.percent \+ '%' \}\}<\/strong>/)
+	assert.match(overview, /<div class="pc-timeline-overall"><p><span class="pc-timeline-overall__label">\{\{ t\('Time elapsed:'\) \}\}<\/span><strong>\{\{ timeline\.overall\.percent === null \? '—' : timeline\.overall\.percent \+ '%' \}\}<\/strong>/)
 	assert.match(overview, /class="iz-pill iz-pill--muted pc-timeline-estimate">\{\{ t\('Estimate'\) \}\}/, 'the Estimate label stays')
 	const css = read('./new-ui.css')
 	assert.doesNotMatch(css, /pc-timeline-overall \.pc-timeline-meter\{height|meter--estimate|repeating-linear-gradient\(-45deg/)

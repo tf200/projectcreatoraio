@@ -795,7 +795,7 @@ export default {
 			switch (visibility) {
 			case 'public': return t('Public')
 			case 'private': return t('Private')
-			case 'card': return t('Card')
+			case 'card': return t('Task')
 			default: return visibility
 			}
 		},

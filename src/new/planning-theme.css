@@ -34,6 +34,8 @@
 .pc-new .pc-planning-theme .timeline-kpi-bar .status-pill--success { background: var(--iz-success-bg); color: var(--iz-success-text); }
 .pc-new .pc-planning-theme .timeline-kpi-bar .status-pill--warning { background: var(--iz-warning-bg); color: var(--iz-warning-text); }
 .pc-new .pc-planning-theme .timeline-kpi-bar .status-pill--danger { background: var(--iz-danger-bg); color: var(--iz-danger-text); }
+/* No desired start: a risk, not "on track" (the class is only a marker in the old layout). */
+.pc-new .pc-planning-theme .timeline-kpi-bar .status-pill--no-target { background: var(--iz-danger-bg); color: var(--iz-danger-text); }
 .pc-new .pc-planning-theme .timeline-kpi-bar .float-pill { background: var(--iz-surface-inset); color: var(--iz-text-secondary); }
 .pc-new .pc-planning-theme .timeline-kpi-bar .float-pill--danger { background: var(--iz-danger-bg); color: var(--iz-danger-text); }
 
