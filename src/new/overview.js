@@ -46,7 +46,7 @@ export function assignedTasks(stacks, userId) {
 export function recentFiles(tree) {
  const result = [], seen = new Set()
  const walk = (nodes, scope) => nodes.forEach(node => {
-  if (node.type === 'folder') { if (!/^(public notes|private notes|notes)$/i.test(node.name)) walk(node.children || [], scope); return }
+  if (node.type === 'folder') { if (!/^(public notes|gedeelde notities|openbare notities|private notes|notes)$/i.test(node.name)) walk(node.children || [], scope); return }
   if (node.type !== 'file' || /\.(whiteboard|excalidraw)$/i.test(node.name) || /^(public-note|private-note)\.md$/i.test(node.name) || seen.has(node.id)) return
   seen.add(node.id); result.push({ ...node, scope })
  })

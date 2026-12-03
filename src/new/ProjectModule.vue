@@ -42,7 +42,7 @@
 import axios from '@nextcloud/axios'
 import { generateUrl, generateRemoteUrl } from '@nextcloud/router'
 import Download from 'vue-material-design-icons/Download.vue'
-import { sharedZipUrl } from './documents.js'
+import { sharedZipUrl, withoutNotes } from './documents.js'
 import { t } from './l10n.mjs'
 import { api } from './api.js'
 
@@ -117,7 +117,7 @@ export default {
 				}
 				// Legacy timeline editing is available to project viewers, not only admins.
 				case 'planning': return { ...base, isAdmin: !!(this.context.isGlobalAdmin || this.context.organizationId != null), canHandOver: this.canManageProject, organizationId: Number(this.project.organization_id) > 0 ? Number(this.project.organization_id) : (this.context.organizationId ?? null) }
-				case 'documents': return { ...base, sharedRoots: this.files.shared, privateRoots: this.files.private, loading: this.filesLoading, error: this.filesError }
+				case 'documents': return { ...base, sharedRoots: withoutNotes(this.files.shared), privateRoots: withoutNotes(this.files.private), loading: this.filesLoading, error: this.filesError }
 				case 'intake': return { ...base, canEdit: this.canManageProject }
 				case 'members': return { ...base, currentUserId: this.currentUserId, organizationId: Number(this.project.organization_id) > 0 ? Number(this.project.organization_id) : (this.context.organizationId ?? null), canManage: this.canManageProject }
 				case 'whiteboard': return { ...base, userId: this.currentUserId, inlineEditing: true, openMode: 'overlay', activityReader: api.whiteboardActivity, activityComponent: () => import('./NewWhiteboardActivity.vue') }

@@ -2038,8 +2038,11 @@ class ProjectService {
 			$projectRoot = null;
 		}
 
+		// Notes live in the database (Communicatie). The files are only read when
+		// an older project still has them; reading never creates them, so no
+		// empty notes folder appears in the project's files.
 		$public = $projectRoot instanceof Folder
-			? $this->readOrCreateNoteFile($projectRoot, $this->publicNotesFolderName($projectRoot), 'public-note.md')
+			? $this->readNoteFileIfPresent($projectRoot, $this->publicNotesFolderName($projectRoot), 'public-note.md')
 			: '';
 
 		$privateFolder = $this->resolvePrivateFolderForCurrentUser($userFolder, $projectId, $currentUser->getUID());
@@ -2060,7 +2063,7 @@ class ProjectService {
 			}
 		}
 
-		$private = $this->readOrCreateFile($privateFolder, $privateNoteFileName);
+		$private = $this->readFileIfPresent($privateFolder, $privateNoteFileName);
 
 		return [
 			'public' => $public,
@@ -2377,33 +2380,19 @@ class ProjectService {
 		return $translated;
 	}
 
-	private function readOrCreateNoteFile(Folder $projectRoot, string $notesFolderName, string $noteFileName): string {
-		$notesFolder = null;
-		if ($projectRoot->nodeExists($notesFolderName)) {
-			$notesFolder = $projectRoot->get($notesFolderName);
-			if (!$notesFolder instanceof Folder) {
-				throw new OCSException($this->l->t('%s exists but is not a folder', [$notesFolderName]), 500);
-			}
-		} else {
-			$notesFolder = $projectRoot->newFolder($notesFolderName);
-		}
-
-		if (!$notesFolder->nodeExists($noteFileName)) {
-			$noteFile = $notesFolder->newFile($noteFileName);
-			$noteFile->putContent('');
+	private function readNoteFileIfPresent(Folder $projectRoot, string $notesFolderName, string $noteFileName): string {
+		if (!$projectRoot->nodeExists($notesFolderName)) {
 			return '';
 		}
-
-		$node = $notesFolder->get($noteFileName);
-		if (!$node instanceof File) {
-			throw new OCSException($this->l->t('%s exists but is not a file', [$noteFileName]), 500);
-		}
-
-		$content = $node->getContent();
-		return is_string($content) ? $content : '';
+		$notesFolder = $projectRoot->get($notesFolderName);
+		return $notesFolder instanceof Folder ? $this->readFileIfPresent($notesFolder, $noteFileName) : '';
 	}
 
 	private function writeOrCreateNoteFile(Folder $projectRoot, string $notesFolderName, string $noteFileName, string $content): void {
+		if ($content === '' && !$projectRoot->nodeExists($notesFolderName)) {
+			// Nothing to keep: don't make an empty notes folder.
+			return;
+		}
 		$notesFolder = null;
 		if ($projectRoot->nodeExists($notesFolderName)) {
 			$notesFolder = $projectRoot->get($notesFolderName);
@@ -2417,10 +2406,8 @@ class ProjectService {
 		$this->writeOrCreateFile($notesFolder, $noteFileName, $content);
 	}
 
-	private function readOrCreateFile(Folder $folder, string $fileName): string {
+	private function readFileIfPresent(Folder $folder, string $fileName): string {
 		if (!$folder->nodeExists($fileName)) {
-			$file = $folder->newFile($fileName);
-			$file->putContent('');
 			return '';
 		}
 
@@ -2435,6 +2422,9 @@ class ProjectService {
 
 	private function writeOrCreateFile(Folder $folder, string $fileName, string $content): void {
 		if (!$folder->nodeExists($fileName)) {
+			if ($content === '') {
+				return;
+			}
 			$file = $folder->newFile($fileName);
 			$file->putContent($content);
 			return;
