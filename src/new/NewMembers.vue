@@ -9,26 +9,35 @@
 					{{ t('Who works on this project, their DRASCIVS responsibilities and their project role.') }}
 				</p>
 			</div>
-			<div v-if="canManage && !adding && !inviting && !loading && !error" class="pc-view__head-actions">
-				<button type="button"
+			<div v-if="groupChatUrl || showManageActions" class="pc-view__head-actions">
+				<a v-if="groupChatUrl"
 					class="iz-btn"
-					:title="t('Hand the project to the people who carry it out')"
-					@click="handingOver = true">
-					<HandshakeOutline :size="16" />
-					{{ t('Hand over…') }}
-				</button>
-				<button type="button"
-					class="iz-btn"
-					@click="openInvite">
-					<EmailPlusOutline :size="16" />
-					{{ t('Invite external') }}
-				</button>
-				<button type="button"
-					class="iz-btn iz-btn--primary"
-					@click="openAdd">
-					<Plus :size="16" />
-					{{ t('Add member') }}
-				</button>
+					:href="groupChatUrl"
+					:title="t('Open the project\'s group chat in Talk')">
+					<ChatOutline :size="16" />
+					{{ t('Group chat') }}
+				</a>
+				<template v-if="showManageActions">
+					<button type="button"
+						class="iz-btn"
+						:title="t('Hand the project to the people who carry it out')"
+						@click="handingOver = true">
+						<HandshakeOutline :size="16" />
+						{{ t('Hand over…') }}
+					</button>
+					<button type="button"
+						class="iz-btn"
+						@click="openInvite">
+						<EmailPlusOutline :size="16" />
+						{{ t('Invite external') }}
+					</button>
+					<button type="button"
+						class="iz-btn iz-btn--primary"
+						@click="openAdd">
+						<Plus :size="16" />
+						{{ t('Add member') }}
+					</button>
+				</template>
 			</div>
 		</header>
 
@@ -366,13 +375,14 @@
 									</button>
 								</template>
 								<template v-else>
-									<button v-if="!isSelf(member)"
+									<button v-if="talkEnabled && !isSelf(member)"
 										type="button"
 										class="iz-btn iz-btn--ghost iz-btn--sm"
+										:disabled="chatOpeningId !== null"
 										:aria-label="t('Chat with {name}', { name: member.displayName || member.id })"
-										@click="$emit('open-direct-chat', member)">
+										@click="openChat(member)">
 										<ChatOutline :size="14" />
-										{{ t('Chat') }}
+										{{ chatOpeningId === String(member.id) ? t('Opening chat…') : t('Chat') }}
 									</button>
 									<button v-if="canManage"
 										type="button"
@@ -402,6 +412,9 @@
 								</template>
 							</div>
 						</div>
+						<p v-if="chatError && chatError.id === String(member.id)" class="pc-member-problem pc-member-problem--error pc-member__chat-error" role="alert">
+							{{ chatError.message }}
+						</p>
 						<div v-if="removingId === member.id" class="pc-member__editor" role="alert">
 							<p class="pc-member-problem">
 								<InformationOutline :size="15" />
@@ -580,6 +593,7 @@ import EmailPlusOutline from 'vue-material-design-icons/EmailPlusOutline.vue'
 import HandshakeOutline from 'vue-material-design-icons/HandshakeOutline.vue'
 import HandoverDialog from './HandoverDialog.vue'
 import RoleChips from './RoleChips.vue'
+import { generateUrl } from '@nextcloud/router'
 import { api, errorMessage, actionMessage } from './api.js'
 import { t } from './l10n.mjs'
 import { DRASCIVS, rolesOf, drascivsLabel, projectRoleOptions, coverage, draftProblem, toggled, inviteProblem, externalLabel, shortDate, endsSoon, isoDay } from './members.js'
@@ -599,6 +613,9 @@ export default {
 		currentUserId: { type: String, default: '' },
 		organizationId: { type: [String, Number], default: null },
 		canManage: { type: Boolean, default: false },
+		// The project's group chat in Talk, and whether Talk is on at all.
+		groupChatUrl: { type: String, default: '' },
+		talkEnabled: { type: Boolean, default: true },
 	},
 	data() {
 		return {
@@ -628,6 +645,9 @@ export default {
 			removingId: null,
 			removeSaving: false,
 			removeError: '',
+			// Chat on a member opens this project's private chat with them in Talk.
+			chatOpeningId: null,
+			chatError: null,
 			// External collaborators: the invite form, those who have not
 			// accepted yet, and the end date being changed.
 			invited: [],
@@ -649,6 +669,9 @@ export default {
 		}
 	},
 	computed: {
+		// Hand over, invite and add are for people who manage the project, and
+		// step aside while one of their forms is open.
+		showManageActions() { return this.canManage && !this.adding && !this.inviting && !this.loading && !this.error },
 		drascivsOptions() { return DRASCIVS },
 		roleOptions() { return projectRoleOptions(this.functionalRoles) },
 		// One matrix column per responsibility, with how many members hold it.
@@ -662,12 +685,37 @@ export default {
 	watch: {
 		projectId: { immediate: true, handler() { this.load() } },
 	},
+	mounted() {
+		window.addEventListener('pageshow', this.onPageShow)
+	},
 	beforeDestroy() {
+		window.removeEventListener('pageshow', this.onPageShow)
 		this.request++
 		this.searchRequest++
 		clearTimeout(this.searchTimer)
 	},
 	methods: {
+		// The private chat for this project with one member: the same Talk
+		// conversation Communicatie's direct chats use, made on first use.
+		async openChat(member) {
+			if (this.chatOpeningId !== null || !member?.id) return
+			const id = String(member.id)
+			this.chatOpeningId = id
+			this.chatError = null
+			try {
+				const token = String((await api.directChat(this.projectId, id))?.talkConversationToken || '').trim()
+				if (!token) throw new Error('No conversation')
+				window.location.assign(generateUrl('/call/' + encodeURIComponent(token)))
+			} catch (error) {
+				this.chatError = { id, message: actionMessage(error, t('The chat could not be opened.')) }
+				this.chatOpeningId = null
+			}
+		},
+		// Coming back from Talk with the browser's Back button shows this page
+		// from memory; the button should not still say it is opening.
+		onPageShow(event) {
+			if (event?.persisted) this.chatOpeningId = null
+		},
 		rolesOf,
 		drascivsLabel,
 		toggled,
@@ -1066,6 +1114,7 @@ export default {
 
 .pc-member__editor { display: flex; flex-direction: column; gap: 12px; padding: 0 var(--iz-pad-panel) var(--iz-pad-card) calc(var(--iz-pad-panel) + 44px); }
 .pc-member__editor-hint { margin: 0; font-size: var(--iz-fs-xs); color: var(--iz-text-secondary); }
+.pc-member__chat-error { display: flex; padding: 0 var(--iz-pad-panel) var(--iz-pad-card) calc(var(--iz-pad-panel) + 44px); }
 .pc-member__editor-drascivs { display: none; }
 
 .pc-members__foot { padding: var(--iz-pad-row); padding-inline: var(--iz-pad-panel); }
@@ -1098,6 +1147,7 @@ export default {
 	.pc-member__pills--drascivs { display: flex; }
 	.pc-member__actions .iz-btn { min-height: 36px; }
 	.pc-member__editor { padding-inline: var(--iz-pad-card); }
+	.pc-member__chat-error { padding-inline: var(--iz-pad-card); }
 	.pc-member__editor-hint { display: none; }
 	.pc-member__editor-drascivs { display: flex; }
 	.pc-members__foot { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-inline: var(--iz-pad-card); }

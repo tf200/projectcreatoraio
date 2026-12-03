@@ -2229,6 +2229,10 @@ OC.L10N.register(
         "%n taak",
         "%n taken"
     ],
-    "Task": "Taak"
+    "Task": "Taak",
+    "Group chat": "Groepschat",
+    "Open the project's group chat in Talk": "De groepschat van het project openen in ProjectLijn",
+    "Opening chat…": "Chat openen…",
+    "The chat could not be opened.": "De chat kon niet worden geopend."
 },
 "nplurals=2; plural=(n != 1);");

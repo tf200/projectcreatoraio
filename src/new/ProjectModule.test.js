@@ -108,6 +108,20 @@ test('notes loads the team for its direct chats; the members tab is its own view
 	assert.equal(instance.moduleProps.canManage, true)
 })
 
+test('the members tab gets the project\'s group chat, unless Talk is off', () => {
+	const { instance } = host()
+	instance.tab = 'members'
+	instance.project = { id: 1, talk_conversation_token: 'rmm9utvt' }
+	assert.equal(instance.moduleProps.groupChatUrl, '/call/rmm9utvt')
+	assert.equal(instance.moduleProps.talkEnabled, true)
+	instance.context.features = { talk: false }
+	assert.equal(instance.moduleProps.groupChatUrl, '')
+	assert.equal(instance.moduleProps.talkEnabled, false)
+	instance.context.features = {}
+	instance.project = { id: 1 }
+	assert.equal(instance.moduleProps.groupChatUrl, '', 'no chat, no button')
+})
+
 test('a member picked for a chat reaches Notes as its target', () => {
 	const { instance } = host()
 	instance.tab = 'notes'

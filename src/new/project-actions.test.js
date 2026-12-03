@@ -52,3 +52,10 @@ test('the header no longer sends people to the current interface to manage a pro
 	const view = readFileSync(new URL('./ProjectActions.vue', import.meta.url), 'utf8')
 	for (const item of ['Edit project details', 'Edit client & address', 'Export project', 'Delete project', 'Type the project name to confirm']) assert.ok(view.includes(item), item)
 })
+
+test('the header no longer has a Talk button; the group chat is on the Members tab', () => {
+	const actions = readFileSync(new URL('./ProjectActions.vue', import.meta.url), 'utf8')
+	const header = readFileSync(new URL('./ProjectHeader.vue', import.meta.url), 'utf8')
+	assert.doesNotMatch(actions, /chatUrl|t\('Talk'\)/)
+	assert.doesNotMatch(header, /chat-url|chatUrl/)
+})

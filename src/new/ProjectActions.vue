@@ -1,11 +1,6 @@
 <template>
 	<div class="pc-actions iz-app">
 		<div class="pc-actions__row">
-			<a v-if="chatUrl" class="iz-btn iz-btn--primary pc-actions__btn" :href="chatUrl">
-				<ChatOutline :size="16" />
-				{{ t('Talk') }}
-			</a>
-
 			<div class="pc-actions__anchor">
 				<button ref="contactsButton"
 					type="button"
@@ -283,7 +278,6 @@
 
 <script>
 import AccountGroupOutline from 'vue-material-design-icons/AccountGroupOutline.vue'
-import ChatOutline from 'vue-material-design-icons/ChatOutline.vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import DotsHorizontal from 'vue-material-design-icons/DotsHorizontal.vue'
@@ -301,16 +295,16 @@ import { api } from './api.js'
 import { toggled } from './members.js'
 import { permissionsOf, detailsDraft, clientDraft, changesOf, detailsFields, CLIENT_FIELDS, messageOf } from './project-actions.js'
 
-// The project header's actions in the new layout: Talk, Contacts, and More,
-// which holds what the current interface's project menu does (edit details,
-// client and address, status, export, delete) so nobody has to leave.
+// The project header's actions in the new layout: Contacts and More, which
+// holds what the current interface's project menu does (edit details, client
+// and address, status, export, delete) so nobody has to leave. The project's
+// group chat is opened from the Members tab.
 export default {
 	name: 'ProjectActions',
-	components: { AccountGroupOutline, ChatOutline, Check, ChevronDown, DotsHorizontal, MapMarkerOutline, PencilOutline, TrashCanOutline, TrayArrowDown, RoleChips },
+	components: { AccountGroupOutline, Check, ChevronDown, DotsHorizontal, MapMarkerOutline, PencilOutline, TrashCanOutline, TrayArrowDown, RoleChips },
 	props: {
 		project: { type: Object, required: true },
 		context: { type: Object, required: true },
-		chatUrl: { type: String, default: null },
 	},
 	data() {
 		return {

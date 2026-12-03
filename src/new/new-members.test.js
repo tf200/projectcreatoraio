@@ -8,6 +8,9 @@ import * as members from './members.js'
 // Dates are formatted in the user's Nextcloud locale; these tests pin British English.
 globalThis._nc_l10n_locale = 'en_GB'
 
+// Where a click sends the browser, instead of really leaving the page.
+const browser = { visited: [], location: { assign: url => browser.visited.push(url) }, addEventListener() {}, removeEventListener() {} }
+
 function view(api, overrides = {}) {
 	const source = readFileSync(new URL('./NewMembers.vue', import.meta.url), 'utf8')
 	const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
@@ -23,6 +26,8 @@ function view(api, overrides = {}) {
 		setTimeout,
 		clearTimeout,
 		Set,
+		generateUrl: path => '/index.php' + path,
+		window: browser,
 	}
 	vm.runInNewContext(script, context)
 	const options = context.component
@@ -129,6 +134,47 @@ test('the current user gets no chat button with themselves', () => {
 	assert.equal(v.isSelf({ id: 'emma' }), true)
 	assert.equal(v.isSelf({ id: 'thomas' }), false)
 	assert.equal(v.memberMeta({ id: 'emma' }), 'emma · you')
+})
+
+test('Chat opens this project\'s private chat with the member in Talk', async () => {
+	browser.visited = []
+	const calls = []
+	const v = view({ directChat: async (...args) => { calls.push(args); return { talkConversationToken: 'riq yohke' } } }, { currentUserId: 'emma' })
+	const opening = v.openChat({ id: 'thomas', displayName: 'Thomas Jansen' })
+	assert.equal(v.chatOpeningId, 'thomas', 'the button says it is opening')
+	v.openChat({ id: 'emma2' })
+	await opening
+	assert.deepEqual(calls, [[21, 'thomas']], 'a second click while one opens is ignored')
+	assert.deepEqual(browser.visited, ['/index.php/call/riq%20yohke'])
+	assert.equal(v.chatError, null)
+	v.onPageShow({ persisted: true })
+	assert.equal(v.chatOpeningId, null, 'coming back with Back resets the button')
+})
+
+test('a chat that cannot be opened says so on that member and lets them try again', async () => {
+	browser.visited = []
+	let answer = async () => { const e = new Error('no'); e.response = { data: { message: 'Talk service is not available.' } }; throw e }
+	const v = view({ directChat: (...args) => answer(...args) })
+	await v.openChat({ id: 'thomas' })
+	assert.deepEqual({ ...v.chatError }, { id: 'thomas', message: 'Talk service is not available.' })
+	assert.equal(v.chatOpeningId, null)
+	answer = async () => ({})
+	await v.openChat({ id: 'thomas' })
+	assert.deepEqual({ ...v.chatError }, { id: 'thomas', message: 'The chat could not be opened.' }, 'no conversation is not a success')
+	assert.deepEqual(browser.visited, [])
+})
+
+test('the group chat stays in the toolbar; managing buttons step aside while a form is open', () => {
+	const v = view({}, { canManage: true, groupChatUrl: '/index.php/call/rmm9utvt' })
+	assert.equal(v.showManageActions, true)
+	v.adding = true
+	assert.equal(v.showManageActions, false)
+	const plain = view({}, { canManage: false })
+	assert.equal(plain.showManageActions, false)
+	assert.equal(plain.talkEnabled, true, 'Talk is assumed on unless the project says otherwise')
+	const source = readFileSync(new URL('./NewMembers.vue', import.meta.url), 'utf8')
+	assert.match(source, /<div v-if="groupChatUrl \|\| showManageActions" class="pc-view__head-actions">/)
+	assert.match(source, /<button v-if="talkEnabled && !isSelf\(member\)"/)
 })
 
 test('removing a member asks first, then drops them from the list', async () => {

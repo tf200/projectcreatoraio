@@ -2,7 +2,7 @@
  <header class="pc-project-header">
   <div class="pc-header-main">
    <div class="pc-project-identity"><h1>{{ project.name }}</h1><div class="pc-project-meta"><span>#{{ project.number }}</span><span>{{ t('{type} project', { type: projectType }) }}</span><span v-if="project.loc_city" ref="location" class="pc-location"><button ref="locationButton" type="button" class="pc-location__btn" :aria-expanded="String(locationOpen)" aria-controls="pc-location-pop" @click="toggleLocation"><MapMarkerOutline :size="17" />{{ project.loc_city }}<ChevronDown :size="14" class="pc-location__caret" /></button><div v-if="locationOpen" id="pc-location-pop" class="pc-location__pop" role="dialog" :aria-label="t('Project location')"><LocationMenu :street="project.loc_street || ''" :city="project.loc_city || ''" :zip="project.loc_zip || ''" :search-url="locationUrl" @edit="editLocation" /></div></span><span>{{ project.client_name }}</span></div></div>
-   <ProjectActions ref="actions" class="pc-header-actions" :project="project" :context="context" :chat-url="chatUrl" @navigate="$emit('navigate', $event)" @updated="$emit('updated')" @deleted="$emit('deleted', $event)" />
+   <ProjectActions ref="actions" class="pc-header-actions" :project="project" :context="context" @navigate="$emit('navigate', $event)" @updated="$emit('updated')" @deleted="$emit('deleted', $event)" />
   </div>
   <div class="pc-badges">
    <span class="pc-badge" :class="{ 'pc-positive': Number(project.status) === 1 }"><CircleOutline :size="15" />{{ t('Status: {status}', { status: lowerFirst(statusLabel) }) }}</span>
@@ -16,7 +16,6 @@
  </header>
 </template>
 <script>
-import { generateUrl } from '@nextcloud/router'
 import ProjectActions from './ProjectActions.vue'
 import LocationMenu from './LocationMenu.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
@@ -44,7 +43,6 @@ export default {
  props: { context: { type: Object, required: true }, overview: { type: Object, required: true }, project: { type: Object, required: true }, tab: { type: String, required: true }, base: { type: String, required: true } },
  data: () => ({ locationOpen: false }),
  computed: {
-  chatUrl() { return this.context.features?.talk !== false && this.project.talk_conversation_token ? generateUrl('/call/' + encodeURIComponent(this.project.talk_conversation_token)) : null },
   progress() { return progressSummary(this.overview.planning.data) },
   planning() { return planningSummary(this.overview.planning.data) },
   // The open task whose due date comes up first (overview.js, nextMilestoneOf).

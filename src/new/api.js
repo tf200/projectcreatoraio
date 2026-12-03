@@ -22,6 +22,8 @@ export const api = {
 	addMember: (id, userId, drascivsRoles, functionalRoleKeys) => send('post', `projects/${id}/members`, { userId, drascivsRoles, functionalRoleKeys }),
 	updateMemberRoles: (id, userId, drascivsRoles, functionalRoleKeys) => send('put', `projects/${id}/members/${encodeURIComponent(userId)}/role`, { drascivsRoles, functionalRoleKeys }),
 	removeMember: (id, userId) => send('delete', `projects/${id}/members/${encodeURIComponent(userId)}`),
+	// This project's private chat with one member in Talk; made the first time.
+	directChat: (id, userId) => send('post', `projects/${id}/direct-chats/${encodeURIComponent(userId)}`, {}),
 	// External collaborators: invite, send the link again, move the end date, revoke.
 	inviteExternal: (id, payload) => send('post', `projects/${id}/externals`, payload),
 	resendExternal: (id, userId) => send('post', `projects/${id}/externals/${encodeURIComponent(userId)}/resend`, {}),

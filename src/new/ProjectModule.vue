@@ -91,6 +91,11 @@ export default {
 		currentUserId() { return String(this.context.userId || '').trim() },
 		// Notes needs the team for its direct chats; Members loads its own.
 		needsMembers() { return this.tab === 'notes' },
+		// The project's group chat in Talk, opened from the Members tab.
+		groupChatUrl() {
+			const token = String(this.project.talk_conversation_token || '').trim()
+			return this.context.features?.talk !== false && token ? generateUrl('/call/' + encodeURIComponent(token)) : ''
+		},
 		canManageProject() { return !!(this.context.isGlobalAdmin || this.context.organizationRole === 'admin' || (this.currentUserId && String(this.project.ownerId || '').trim() === this.currentUserId)) },
 		// The whole Shared Files folder, whichever folder is open below.
 		sharedZipUrl() { return this.tab === 'documents' ? sharedZipUrl(generateRemoteUrl('dav'), this.files.shared) : '' },
@@ -119,7 +124,7 @@ export default {
 				case 'planning': return { ...base, isAdmin: !!(this.context.isGlobalAdmin || this.context.organizationId != null), canHandOver: this.canManageProject, organizationId: Number(this.project.organization_id) > 0 ? Number(this.project.organization_id) : (this.context.organizationId ?? null) }
 				case 'documents': return { ...base, sharedRoots: withoutNotes(this.files.shared), privateRoots: withoutNotes(this.files.private), loading: this.filesLoading, error: this.filesError }
 				case 'intake': return { ...base, canEdit: this.canManageProject }
-				case 'members': return { ...base, currentUserId: this.currentUserId, organizationId: Number(this.project.organization_id) > 0 ? Number(this.project.organization_id) : (this.context.organizationId ?? null), canManage: this.canManageProject }
+				case 'members': return { ...base, currentUserId: this.currentUserId, organizationId: Number(this.project.organization_id) > 0 ? Number(this.project.organization_id) : (this.context.organizationId ?? null), canManage: this.canManageProject, groupChatUrl: this.groupChatUrl, talkEnabled: this.context.features?.talk !== false }
 				case 'whiteboard': return { ...base, userId: this.currentUserId, inlineEditing: true, openMode: 'overlay', activityReader: api.whiteboardActivity, activityComponent: () => import('./NewWhiteboardActivity.vue') }
 				default: return base
 			}
