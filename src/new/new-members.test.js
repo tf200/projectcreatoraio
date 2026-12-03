@@ -264,3 +264,10 @@ test('changing the end date updates the row it belongs to', async () => {
 	assert.equal(v.members[0].external.expiresAt, '2027-03-31T23:59:59+00:00')
 	assert.equal(v.endDateId, null)
 })
+
+test('every member row shares one actions width, so the responsibility columns line up', () => {
+	const source = readFileSync(new URL('./NewMembers.vue', import.meta.url), 'utf8')
+	const columns = source.match(/\.pc-members__grid \{ display: grid; grid-template-columns: ([^;]+);/)[1]
+	assert.doesNotMatch(columns, /max-content|auto\s*$/, 'a column sized to its own row breaks the alignment')
+	assert.match(columns, /\d+px$/)
+})

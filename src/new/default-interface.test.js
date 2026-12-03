@@ -216,7 +216,7 @@ test('DRASCIVS role names stay in English in every language', () => {
 
 test('the members table gives its buttons room, and a phone puts them on their own line', () => {
 	const members = read('./NewMembers.vue')
-	assert.match(members, /\.pc-members__grid \{ display: grid; grid-template-columns: minmax\(180px, 1\.3fr\) repeat\(8, 58px\) minmax\(130px, 1fr\) max-content;/, 'the actions column is as wide as its buttons')
+	assert.match(members, /\.pc-members__grid \{ display: grid; grid-template-columns: minmax\(180px, 1\.3fr\) repeat\(8, 58px\) minmax\(130px, 1fr\) 224px;/, 'one actions width for every row, wide enough for Chat, Edit and Remove')
 	assert.match(members, /@container pc-members \(max-width: 1120px\)/, 'cards before the columns stop fitting')
 	assert.match(members, /@container pc-members \(max-width: 600px\) \{\n\t\.pc-members__grid \{ grid-template-columns: minmax\(0, 1fr\); \}\n\t\.pc-member__actions \{ grid-column: 1; grid-row: auto;/)
 	assert.match(members, /\.pc-member__pills \.iz-pill, \.pc-member__name-line \.iz-pill \{ max-width: 100%; white-space: normal;/)

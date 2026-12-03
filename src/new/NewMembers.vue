@@ -382,7 +382,7 @@
 										:aria-label="t('Chat with {name}', { name: member.displayName || member.id })"
 										@click="openChat(member)">
 										<ChatOutline :size="14" />
-										{{ chatOpeningId === String(member.id) ? t('Opening chat…') : t('Chat') }}
+										{{ chatOpeningId === String(member.id) ? t('Opening…') : t('Chat') }}
 									</button>
 									<button v-if="canManage"
 										type="button"
@@ -1075,8 +1075,13 @@ export default {
 
 /* The team: a DRASCIVS matrix, one column per responsibility */
 .pc-members { min-width: 0; container: pc-members / inline-size; }
-/* The actions column is as wide as its buttons: Chat, Edit and Remove need about 200px, and a fixed 136px let them run over the project roles. */
-.pc-members__grid { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(8, 58px) minmax(130px, 1fr) max-content; column-gap: 8px; align-items: center; }
+/* Every row is its own grid, so the actions column has one fixed width for all of them: sized
+   to each row's own buttons, a row with Chat, Edit and Remove pushed its responsibility columns
+   out of line with the header and the owner's row. Chatten, Bewerken and Remove need 209px;
+   an external's fourth button (End date) wraps to a second line. The matrix still fits the
+   narrowest container that shows it: 180 + 8 × 58 + 130 + 224 + 10 gaps of 6 = 1058px of 1081px.
+   The 6px gaps leave the project role column room for a pill such as Aanvrager/ontwikkelaar. */
+.pc-members__grid { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(8, 58px) minmax(130px, 1fr) 224px; column-gap: 6px; align-items: center; }
 .pc-members__head { padding: 8px var(--iz-pad-panel); background: var(--iz-surface-subtle); border-bottom: 1px solid var(--iz-border); font-size: var(--iz-fs-micro); font-weight: 700; color: var(--iz-text-secondary); text-transform: uppercase; letter-spacing: 0.5px; align-items: end; }
 .pc-members__role-head { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0; border-radius: var(--iz-radius-sm); text-transform: none; letter-spacing: 0; }
 .pc-members__letter { font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif; font-size: var(--iz-fs-md); font-weight: 700; color: var(--iz-text); }
@@ -1100,7 +1105,7 @@ export default {
 .pc-member__pills--drascivs { display: none; }
 .pc-pill { text-transform: none; }
 .pc-member__none { font-size: var(--iz-fs-xs); color: var(--iz-text-secondary); font-style: italic; }
-.pc-member__actions { display: flex; justify-content: flex-end; gap: 6px; }
+.pc-member__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
 
 /* Cells: a tick where the member holds the responsibility */
 .pc-cell { display: flex; align-items: center; justify-content: center; height: 32px; }
