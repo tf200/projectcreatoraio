@@ -7,6 +7,7 @@ use OCA\ProjectCreatorAIO\BackgroundJob\SyncAgendaActivityJob;
 use OCA\ProjectCreatorAIO\Listener\CalendarObjectListener;
 use OCA\ProjectCreatorAIO\Listener\SignedListener;
 use OCA\Libresign\Events\SignedEvent;
+use OCA\Libresign\Events\SignRequestCanceledEvent;
 use OCP\Calendar\Events\CalendarObjectCreatedEvent;
 use OCP\Calendar\Events\CalendarObjectDeletedEvent;
 use OCP\Calendar\Events\CalendarObjectMovedToTrashEvent;
@@ -21,14 +22,6 @@ use OCA\ProjectCreatorAIO\BackgroundJob\ReconcileProjectAdministratorAccessJob;
 use OCA\ProjectCreatorAIO\BackgroundJob\SendProjectDigestJob;
 use OCA\ProjectCreatorAIO\Db\PrivateFolderLinkMapper;
 use OCA\ProjectCreatorAIO\Dashboard\ProjectsWidget;
-use OCA\Deck\Event\AclCreatedEvent;
-use OCA\Deck\Event\AclDeletedEvent;
-use OCA\Deck\Event\AclUpdatedEvent;
-use OCA\Deck\Event\BoardCreatedEvent;
-use OCA\Deck\Event\BoardDeletedEvent;
-use OCA\Deck\Event\BoardUpdatedEvent;
-use OCA\Deck\Event\CardCreatedEvent;
-use OCA\Deck\Event\CardDeletedEvent;
 use OCA\Deck\Event\CardUpdatedEvent;
 use OCA\Deck\Service\BoardService;
 use OCA\Deck\Service\CardService;
@@ -64,6 +57,7 @@ use OCA\ProjectCreatorAIO\Service\TimelinePhaseService;
 use OCA\Talk\Events\AttendeeRemovedEvent;
 use OCA\Talk\Events\AttendeesAddedEvent;
 use OCA\Talk\Events\CallEndedEvent;
+use OCA\Talk\Events\CallEndedForEveryoneEvent;
 use OCA\Talk\Events\CallStartedEvent;
 use OCA\Talk\Events\ChatMessageSentEvent;
 use OCA\Talk\Events\ReactionAddedEvent;
@@ -172,18 +166,11 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(ExternalGrantRevokedEvent::class, OrganizationMembershipListener::class);
 		$context->registerEventListener(ExternalPrivateFolderReleaseEvent::class, OrganizationMembershipListener::class);
 
-		// Only register Deck event listeners if Deck app is active
-		if (class_exists(BoardCreatedEvent::class)) {
-			$context->registerEventListener(BoardCreatedEvent::class, DeckEventListener::class);
-			$context->registerEventListener(BoardUpdatedEvent::class, DeckEventListener::class);
-			$context->registerEventListener(BoardDeletedEvent::class, DeckEventListener::class);
-			$context->registerEventListener(CardCreatedEvent::class, DeckEventListener::class);
-			$context->registerEventListener(CardUpdatedEvent::class, DeckEventListener::class);
-			$context->registerEventListener(CardDeletedEvent::class, DeckEventListener::class);
-			$context->registerEventListener(AclCreatedEvent::class, DeckEventListener::class);
-			$context->registerEventListener(AclUpdatedEvent::class, DeckEventListener::class);
-			$context->registerEventListener(AclDeletedEvent::class, DeckEventListener::class);
-		}
+		// Progress on project boards, by name, as for Talk: Deck may load after
+		// this app, and the class_exists() check this replaced asked for a
+		// BoardCreatedEvent Deck doesn't have, so nothing was ever recorded.
+		// Without Deck the event never fires.
+		$context->registerEventListener(CardUpdatedEvent::class, DeckEventListener::class);
 
 		// Files event listeners
 		$context->registerEventListener(NodeCreatedEvent::class, FileEventListener::class);
@@ -200,6 +187,7 @@ class Application extends App implements IBootstrap {
 
 		// A signature on a file the project sent out (Signatures app, by name).
 		$context->registerEventListener(SignedEvent::class, SignedListener::class);
+		$context->registerEventListener(SignRequestCanceledEvent::class, SignedListener::class);
 
 		// Talk's events, by name. Talk ("spreed") registers after this app, so
 		// its classes can't be loaded yet here; a class_exists() check would
@@ -211,6 +199,7 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(AttendeeRemovedEvent::class, TalkEventListener::class);
 		$context->registerEventListener(CallStartedEvent::class, TalkEventListener::class);
 		$context->registerEventListener(CallEndedEvent::class, TalkEventListener::class);
+		$context->registerEventListener(CallEndedForEveryoneEvent::class, TalkEventListener::class);
 		$context->registerEventListener(RoomModifiedEvent::class, TalkEventListener::class);
 		$context->registerEventListener(ReactionAddedEvent::class, TalkEventListener::class);
 		$context->registerEventListener(ReactionRemovedEvent::class, TalkEventListener::class);

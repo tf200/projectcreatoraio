@@ -9,9 +9,9 @@ use OCA\ProjectCreatorAIO\Db\ProjectDirectChat;
 use OCA\ProjectCreatorAIO\Db\ProjectDirectChatMapper;
 use OCA\ProjectCreatorAIO\Db\ProjectMapper;
 use OCA\ProjectCreatorAIO\Service\ProjectActivityService;
+use OCA\Talk\Events\ACallEndedEvent;
 use OCA\Talk\Events\AttendeeRemovedEvent;
 use OCA\Talk\Events\AttendeesAddedEvent;
-use OCA\Talk\Events\CallEndedEvent;
 use OCA\Talk\Events\CallStartedEvent;
 use OCA\Talk\Events\ChatMessageSentEvent;
 use OCA\Talk\Events\ReactionAddedEvent;
@@ -38,7 +38,8 @@ class TalkEventListener implements IEventListener {
 			$event instanceof AttendeesAddedEvent => $this->handleAttendeesAdded($event),
 			$event instanceof AttendeeRemovedEvent => $this->handleAttendeeRemoved($event),
 			$event instanceof CallStartedEvent => $this->handleCallStarted($event),
-			$event instanceof CallEndedEvent => $this->handleCallEnded($event),
+			// Also CallEndedForEveryoneEvent, when a moderator ends the call.
+			$event instanceof ACallEndedEvent => $this->handleCallEnded($event),
 			$event instanceof RoomModifiedEvent => $this->handleRoomModified($event),
 			$event instanceof ReactionAddedEvent => $this->handleReactionAdded($event),
 			$event instanceof ReactionRemovedEvent => $this->handleReactionRemoved($event),
@@ -202,11 +203,17 @@ class TalkEventListener implements IEventListener {
 		]);
 	}
 
-	private function handleCallEnded(CallEndedEvent $event): void {
+	/**
+	 * A call that ended: in the project's group chat it is a milestone, with
+	 * when it started and how long it took; in a direct chat only its end.
+	 * Ending a call for everyone may also end it the usual way, so a call is
+	 * recorded once, by when it started.
+	 */
+	private function handleCallEnded(ACallEndedEvent $event): void {
 		$room = $event->getRoom();
 		$token = $room->getToken();
 
-		[$project] = $this->resolveProjectAndDirectChat($token);
+		[$project, $directChat] = $this->resolveProjectAndDirectChat($token);
 		if ($project === null) {
 			return;
 		}
@@ -218,7 +225,24 @@ class TalkEventListener implements IEventListener {
 			[$actorUid, $actorDisplayName] = $this->resolveActor($talkActor->getAttendee()->getActorId());
 		}
 
-		$this->projectActivityService->recordWithActorInfo($project, ProjectActivityService::EVENT_TALK_CALL_ENDED, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName);
+		$startedAt = $event->getOldValue();
+		if ($directChat !== null || !$startedAt instanceof \DateTimeInterface) {
+			$this->projectActivityService->recordWithActorInfo($project, ProjectActivityService::EVENT_TALK_CALL_ENDED, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName);
+			return;
+		}
+
+		$started = $startedAt->getTimestamp();
+		if ($this->projectActivityService->hasCallHeld($project, $started)) {
+			return;
+		}
+		$payload = [
+			'startedAt' => $started,
+			'durationSeconds' => max(0, time() - $started),
+		];
+		if (method_exists($event, 'getUserIds')) {
+			$payload['participantCount'] = count($event->getUserIds());
+		}
+		$this->projectActivityService->recordWithActorInfo($project, ProjectActivityService::EVENT_TALK_CALL_HELD, ProjectActivityService::SOURCE_TALK, $actorUid, $actorDisplayName, $payload);
 	}
 
 	private function handleReactionAdded(ReactionAddedEvent $event): void {

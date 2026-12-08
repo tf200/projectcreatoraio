@@ -28,6 +28,7 @@ class ProjectActivityEventMapper extends QBMapper {
 		array $payload = [],
 		?DateTimeInterface $occurredAt = null,
 		string $source = 'internal',
+		bool $major = false,
 	): ProjectActivityEvent {
 		$event = new ProjectActivityEvent();
 		$event->setProjectId($projectId);
@@ -37,6 +38,7 @@ class ProjectActivityEventMapper extends QBMapper {
 		$event->setActorDisplayName($actorDisplayName);
 		$event->setPayloadArray($payload);
 		$event->setOccurredAt($occurredAt instanceof DateTimeInterface ? DateTime::createFromInterface($occurredAt) : new DateTime());
+		$event->setMajor($major);
 
 		return $this->insert($event);
 	}
@@ -101,6 +103,47 @@ class ProjectActivityEventMapper extends QBMapper {
 		}
 		if ($excludeSource !== null && $excludeSource !== '') {
 			$qb->andWhere($qb->expr()->neq('source', $qb->createNamedParameter($excludeSource, IQueryBuilder::PARAM_STR)));
+		}
+
+		$timestamp = (string)($cursor['timestamp'] ?? '');
+		$id = (int)($cursor['id'] ?? 0);
+		if ($timestamp !== '' && $id > 0) {
+			$before = new DateTime($timestamp);
+			$qb->andWhere($qb->expr()->orX(
+				$qb->expr()->lt('occurred_at', $qb->createNamedParameter($before, IQueryBuilder::PARAM_DATETIME_MUTABLE)),
+				$qb->expr()->andX(
+					$qb->expr()->eq('occurred_at', $qb->createNamedParameter($before, IQueryBuilder::PARAM_DATETIME_MUTABLE)),
+					$qb->expr()->lt('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)),
+				),
+			));
+		}
+
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * A project's milestones (major events), newest first, from before the
+	 * cursor. $types narrows them to some event types.
+	 *
+	 * @param list<string>|null $types
+	 * @param array{timestamp?: string, id?: int}|null $cursor
+	 * @return ProjectActivityEvent[]
+	 */
+	public function findMajorBefore(int $projectId, int $limit = 20, ?array $types = null, ?array $cursor = null): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('project_id', $qb->createNamedParameter($projectId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('major', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+			->orderBy('occurred_at', 'DESC')
+			->addOrderBy('id', 'DESC')
+			->setMaxResults($limit);
+
+		if ($types !== null) {
+			if ($types === []) {
+				return [];
+			}
+			$qb->andWhere($qb->expr()->in('event_type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)));
 		}
 
 		$timestamp = (string)($cursor['timestamp'] ?? '');

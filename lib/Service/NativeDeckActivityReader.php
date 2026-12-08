@@ -65,6 +65,22 @@ class NativeDeckActivityReader {
 	}
 
 	/**
+	 * Whether a person may read a card: the board's sharing and the card's
+	 * own policy, as Deck checks them. False when Deck is unavailable.
+	 */
+	public function canReadCard(int $cardId, string $userId): bool {
+		if (!$this->isAvailable() || $cardId <= 0 || $userId === '') {
+			return false;
+		}
+		try {
+			$this->permissionService->checkPermission($this->cardMapper, $cardId, Acl::PERMISSION_READ, $userId);
+			return true;
+		} catch (Throwable) {
+			return false;
+		}
+	}
+
+	/**
 	 * @return list<int>
 	 */
 	private function findReadableCardIds(int $boardId, string $userId): array {

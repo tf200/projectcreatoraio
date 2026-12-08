@@ -70,6 +70,15 @@ export function planningChangeText(change) {
 	return t('{field} from {from} to {to}', { field: label(), from: format(change.from), to: format(change.to) })
 }
 
+// A call's length: "45 min", "1 h 20 min".
+export function durationText(seconds) {
+	const minutes = Math.max(1, Math.round(Number(seconds) / 60) || 0)
+	const hours = Math.floor(minutes / 60)
+	const rest = minutes % 60
+	if (!hours) return t('{minutes} min', { minutes: rest })
+	return rest ? t('{hours} h {minutes} min', { hours, minutes: rest }) : t('{hours} h', { hours })
+}
+
 const range = (start, end) => start && end && start !== end ? t('{start} – {end}', { start: day(start), end: day(end) }) : day(start || end)
 
 const count = payload => Math.max(1, Math.floor(Number(payload?.count)) || 1)
@@ -142,7 +151,9 @@ export function describeActivity(event) {
 			? t('confirmed the date proposal "{title}": meeting on {date}', { title, date: moment(p.start, p.allDay) })
 			: t('scheduled the meeting "{title}" on {date}', { title, date: moment(p.start, p.allDay) })
 	case 'meeting_updated':
-		return t('changed the meeting "{title}" on {date}', { title, date: moment(p.start, p.allDay) })
+		return p.fromStart && p.fromStart !== p.start
+			? t('moved the meeting "{title}" from {from} to {to}', { title, from: moment(p.fromStart, p.allDay), to: moment(p.start, p.allDay) })
+			: t('changed the meeting "{title}" on {date}', { title, date: moment(p.start, p.allDay) })
 	case 'meeting_deleted':
 		return t('cancelled the meeting "{title}" on {date}', { title, date: moment(p.start, p.allDay) })
 	case 'meeting_answered':
@@ -193,6 +204,36 @@ export function describeActivity(event) {
 		return n('sent "{file}" to %n person for signature', 'sent "{file}" to %n people for signature', Number(p.signerCount) || 1, { file: p.fileName || t('a file') })
 	case 'signing_completed':
 		return t('signed "{file}"', { file: p.fileName || t('a file') })
+	case 'signing_finished':
+		return t('signed "{file}", the last signature: it is fully signed', { file: p.fileName || t('a file') })
+	case 'signing_cancelled': {
+		const signers = Array.isArray(p.signers) ? p.signers.filter(Boolean) : []
+		return signers.length
+			? t('withdrew the signature request on "{file}" for {signers}', { file: p.fileName || t('a file'), signers: signers.join(', ') })
+			: t('withdrew a signature request on "{file}"', { file: p.fileName || t('a file') })
+	}
+
+	// Progress on the board
+	case 'deck_step_completed':
+		return t('completed the process step "{title}"', { title: p.cardTitle || t('Untitled') })
+	case 'deck_step_reopened':
+		return t('reopened the process step "{title}"', { title: p.cardTitle || t('Untitled') })
+	case 'deck_cards_completed': {
+		const cards = Array.isArray(p.cards) ? p.cards : []
+		const total = cards.length || count(p)
+		const shown = cards.slice(0, 3).map(card => `"${card?.title || t('Untitled')}"`)
+		if (!shown.length) return n('completed %n card', 'completed %n cards', total)
+		const list = total > shown.length
+			? n('{cards} and %n more', '{cards} and %n more', total - shown.length, { cards: shown.join(', ') })
+			: shown.join(', ')
+		return n('completed %n card: {cards}', 'completed %n cards: {cards}', total, { cards: list })
+	}
+
+	// Calls
+	case 'talk_call_held':
+		return Number(p.durationSeconds) > 0
+			? t('held a call in the project chat ({duration})', { duration: durationText(p.durationSeconds) })
+			: t('held a call in the project chat')
 	default:
 		return null
 	}

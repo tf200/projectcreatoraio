@@ -333,6 +333,11 @@ return [
             "verb" => "GET",
         ],
         [
+            "name" => "project_api#getMilestones",
+            "url" => "/api/v1/projects/{projectId}/milestones",
+            "verb" => "GET",
+        ],
+        [
             "name" => "project_api#update",
             "url" => "/api/v1/projects/{id}",
             "verb" => "PUT",

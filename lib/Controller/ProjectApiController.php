@@ -12,6 +12,7 @@ use OCA\ProjectCreatorAIO\ProjectStatus;
 use OCA\ProjectCreatorAIO\Service\ProjectAccessService;
 use OCA\ProjectCreatorAIO\Service\ProjectActivityAggregationService;
 use OCA\ProjectCreatorAIO\Service\ProjectActivityService;
+use OCA\ProjectCreatorAIO\Service\ProjectMilestoneService;
 use OCA\ProjectCreatorAIO\Service\ProjectDownloadService;
 use OCA\ProjectCreatorAIO\Service\ProjectMembershipService;
 use OCA\ProjectCreatorAIO\Service\ProjectNotificationService;
@@ -27,6 +28,7 @@ use OCP\AppFramework\Http\StreamResponse;
 use OCP\AppFramework\OCS\OCSBadRequestException;
 use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\AppFramework\OCS\OCSNotFoundException;
+use OCP\AppFramework\OCS\OCSException;
 use OCP\BackgroundJob\IJobList;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -66,6 +68,7 @@ class ProjectApiController extends Controller {
 		private ?ProjectMembershipService $membershipService = null,
 		?IL10N $l = null,
 		?DefaultLanguageL10n $contentL10n = null,
+		private ?ProjectMilestoneService $milestoneService = null,
 	) {
 		parent::__construct($appName, $request);
 		$this->request = $request;
@@ -1127,6 +1130,37 @@ class ProjectApiController extends Controller {
 			$source,
 			$cursor,
 			$offset,
+		));
+	}
+
+	/**
+	 * The project's milestones for Communicatie's Mijlpalen tab, newest first.
+	 * $topic is one of ProjectMilestoneService::TOPICS (progress, planning,
+	 * documents, meetings), or empty for all.
+	 */
+	#[NoCSRFRequired]
+	#[NoAdminRequired]
+	public function getMilestones(int $projectId, int $limit = 30, ?string $topic = null, ?string $cursor = null): DataResponse {
+		$project = $this->projectMapper->find($projectId);
+		if ($project === null) {
+			throw new OCSNotFoundException($this->l->t('Project with ID %s not found', [$projectId]));
+		}
+		$this->assertCanAccessProject($project);
+
+		$currentUser = $this->userSession->getUser();
+		if ($currentUser === null) {
+			throw new OCSForbiddenException($this->l->t('Authentication required'));
+		}
+		if ($this->milestoneService === null) {
+			throw new OCSException($this->l->t('This section is unavailable.'), 503);
+		}
+
+		return new DataResponse($this->milestoneService->getMilestones(
+			$project,
+			$currentUser->getUID(),
+			max(1, min(100, $limit)),
+			$topic,
+			$cursor,
 		));
 	}
 

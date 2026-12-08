@@ -186,6 +186,22 @@ class DeckDefaultCardsService
 		}
 	}
 
+	/**
+	 * Whether a label marks a critical process step: its name now or an
+	 * earlier one, ignoring case as Deck's dashboard and the Tasks tab do
+	 * (src/new/tasks-progress.js).
+	 */
+	public static function isCriticalLabelTitle(?string $title): bool
+	{
+		$title = mb_strtolower(trim((string)$title));
+		foreach ([self::IMPORTANT_LABEL_TITLE, ...self::LEGACY_IMPORTANT_LABEL_TITLES] as $name) {
+			if ($title === mb_strtolower($name)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private function findLabelByTitle(Board $board, string $title): ?Label
 	{
 		$labels = $board->getLabels() ?? [];

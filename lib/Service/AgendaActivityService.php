@@ -112,8 +112,31 @@ class AgendaActivityService {
 			$this->activity->record($project, ProjectActivityService::EVENT_MEETING_CREATED, ProjectActivityService::SOURCE_AGENDA, $actor, $payload);
 			return;
 		}
+		// A meeting moved to another time is a milestone; keep where it was.
+		$previousStart = $this->lastKnownStart($project, $meeting['uid']);
+		if ($previousStart !== null && $meeting['start'] !== null && $previousStart !== $meeting['start']) {
+			$payload['fromStart'] = $previousStart;
+		}
 		$this->activity->recordMerged($project, ProjectActivityService::EVENT_MEETING_UPDATED, ProjectActivityService::SOURCE_AGENDA,
 			$actor->getUID(), $actor->getDisplayName(), $payload, $meeting['uid']);
+	}
+
+	/** The start the activity last recorded for a meeting, or null. */
+	private function lastKnownStart(Project $project, string $uid): ?string {
+		if ($uid === '') {
+			return null;
+		}
+		foreach ($this->eventMapper->findRecentBySource((int)$project->getId(), ProjectActivityService::SOURCE_AGENDA, 200) as $event) {
+			if (!in_array($event->getEventType(), [ProjectActivityService::EVENT_MEETING_CREATED, ProjectActivityService::EVENT_MEETING_UPDATED], true)) {
+				continue;
+			}
+			$payload = $event->getPayloadArray();
+			if ((string)($payload['uid'] ?? '') === $uid) {
+				$start = $payload['start'] ?? null;
+				return is_string($start) && $start !== '' ? $start : null;
+			}
+		}
+		return null;
 	}
 
 	/**

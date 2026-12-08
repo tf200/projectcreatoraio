@@ -27,6 +27,14 @@
 					<ChatOutline :size="18" />
 					<span>{{ tc('Chat', 'tab') }}</span>
 				</button>
+				<button
+					type="button"
+					class="project-notes-list__main-tab"
+					:class="{ 'project-notes-list__main-tab--active': mainTab === 'milestones' }"
+					@click="switchMainTab('milestones')">
+					<FlagOutline :size="18" />
+					<span>{{ t('Milestones') }}</span>
+				</button>
 			</div>
 			<div class="project-notes-list__actions">
 				<NcButton
@@ -131,7 +139,9 @@
 			</button>
 		</div>
 
-		<div v-if="loading" class="project-notes-list__loading">
+		<ProjectMilestones v-if="mainTab === 'milestones'" ref="milestones" :project-id="projectId" />
+
+		<div v-else-if="loading" class="project-notes-list__loading">
 			<NcLoadingIcon :size="48" />
 			<span>{{ t('Loading your notes...') }}</span>
 		</div>
@@ -468,7 +478,7 @@
 			</div>
 		</div>
 
-		<div v-if="totalPages > 1" class="project-notes-list__pagination">
+		<div v-if="totalPages > 1 && mainTab !== 'milestones'" class="project-notes-list__pagination">
 			<NcButton
 				type="secondary"
 				:disabled="currentPage <= 1"
@@ -535,9 +545,11 @@ import CommentOutline from 'vue-material-design-icons/CommentOutline.vue'
 import ChatOutline from 'vue-material-design-icons/ChatOutline.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
+import FlagOutline from 'vue-material-design-icons/FlagOutline.vue'
 import CreateNoteModal from './CreateNoteModal.vue'
 import CardDetailModal from './CardDetailModal.vue'
 import ChatMessage from './ProjectChat/ChatMessage.vue'
+import ProjectMilestones from '../new/ProjectMilestones.vue'
 import { ProjectsService } from '../Services/projects.js'
 import { NOTE_TYPES, noteTypeLabel } from '../constants/note-types.js'
 import { t, n, tc, locale } from '../new/l10n.mjs'
@@ -566,6 +578,8 @@ export default {
 		ChatOutline,
 		OpenInNew,
 		Magnify,
+		FlagOutline,
+		ProjectMilestones,
 		CreateNoteModal,
 		CardDetailModal,
 		ChatMessage,
@@ -758,6 +772,11 @@ export default {
 			},
 		},
 		mainTab() {
+			// The milestones load themselves (ProjectMilestones).
+			if (this.mainTab === 'milestones') {
+				this.loading = false
+				return
+			}
 			if (this.mainTab === 'chat') {
 				if (this.chatSubTab === 'team') {
 					this.loadChatMessages()
@@ -843,6 +862,10 @@ export default {
 			}
 		},
 		refreshNotes() {
+			if (this.mainTab === 'milestones') {
+				this.$refs.milestones?.refresh()
+				return
+			}
 			if (this.mainTab === 'chat') {
 				if (this.chatSubTab === 'direct' && this.selectedDirectMemberId) {
 					this.selectDirectMember(this.selectedDirectMember)

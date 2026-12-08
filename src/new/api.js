@@ -18,6 +18,7 @@ export const api = {
 	project: id => get(`projects/${id}`),
 	whiteboardActivity: (id, limit, offset) => get(`projects/${id}/whiteboard/activity?limit=${limit}&offset=${offset}`),
 	activity: (id, params) => get(`projects/${id}/activity`, params),
+	milestones: (id, params) => get(`projects/${id}/milestones`, params),
 	members: id => get(`projects/${id}/members`),
 	addMember: (id, userId, drascivsRoles, functionalRoleKeys) => send('post', `projects/${id}/members`, { userId, drascivsRoles, functionalRoleKeys }),
 	updateMemberRoles: (id, userId, drascivsRoles, functionalRoleKeys) => send('put', `projects/${id}/members/${encodeURIComponent(userId)}/role`, { drascivsRoles, functionalRoleKeys }),

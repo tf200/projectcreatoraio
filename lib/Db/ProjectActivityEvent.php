@@ -19,6 +19,8 @@ class ProjectActivityEvent extends Entity implements JsonSerializable {
 	protected ?string $source = null;
 	protected ?string $payloadJson = null;
 	protected ?DateTime $occurredAt = null;
+	/** A milestone, shown on Communicatie's Mijlpalen tab; see ProjectActivityService::isMajor(). */
+	protected ?bool $major = false;
 
 	public function __construct() {
 		$this->addType('projectId', Types::INTEGER);
@@ -28,6 +30,7 @@ class ProjectActivityEvent extends Entity implements JsonSerializable {
 		$this->addType('source', Types::STRING);
 		$this->addType('payloadJson', Types::TEXT);
 		$this->addType('occurredAt', Types::DATETIME);
+		$this->addType('major', Types::BOOLEAN);
 	}
 
 	public function setPayloadArray(array $payload): void {
@@ -58,6 +61,7 @@ class ProjectActivityEvent extends Entity implements JsonSerializable {
 			'source' => $this->source,
 			'payload' => $this->getPayloadArray(),
 			'occurredAt' => $this->occurredAt?->format('c'),
+			'major' => (bool)$this->major,
 		];
 	}
 }

@@ -76,6 +76,9 @@ class ProjectActivityService {
 	public const EVENT_DOCUMENT_FIELDS_UPDATED = 'document_fields_updated';
 	public const EVENT_SIGNING_REQUESTED = 'signing_requested';
 	public const EVENT_SIGNING_COMPLETED = 'signing_completed';
+	// The last signature: every signer has signed the document.
+	public const EVENT_SIGNING_FINISHED = 'signing_finished';
+	public const EVENT_SIGNING_CANCELLED = 'signing_cancelled';
 
 	// Deck events
 	public const EVENT_DECK_CARD_CREATED = 'deck_card_created';
@@ -87,6 +90,11 @@ class ProjectActivityService {
 	public const EVENT_DECK_BOARD_CREATED = 'deck_board_created';
 	public const EVENT_DECK_BOARD_UPDATED = 'deck_board_updated';
 	public const EVENT_DECK_BOARD_DELETED = 'deck_board_deleted';
+	// Progress on the board: a critical process step done or reopened, and
+	// other cards done, one entry per person per day.
+	public const EVENT_DECK_STEP_COMPLETED = 'deck_step_completed';
+	public const EVENT_DECK_STEP_REOPENED = 'deck_step_reopened';
+	public const EVENT_DECK_CARDS_COMPLETED = 'deck_cards_completed';
 
 	// Files events
 	public const EVENT_FILE_CREATED = 'file_created';
@@ -110,6 +118,33 @@ class ProjectActivityService {
 	public const EVENT_TALK_REACTION_ADDED = 'talk_reaction_added';
 	public const EVENT_TALK_REACTION_REMOVED = 'talk_reaction_removed';
 	public const EVENT_TALK_USER_JOINED = 'talk_user_joined';
+	// A call in the project's group chat ended, with how long it took.
+	public const EVENT_TALK_CALL_HELD = 'talk_call_held';
+
+	/** Milestones whatever their payload; see isMajor(). */
+	public const MAJOR_EVENT_TYPES = [
+		self::EVENT_PROJECT_CREATED,
+		self::EVENT_PROJECT_HANDED_OVER,
+		self::EVENT_PROJECT_ARCHIVED,
+		self::EVENT_PROJECT_RESTORED,
+		self::EVENT_DECK_STEP_COMPLETED,
+		self::EVENT_DECK_STEP_REOPENED,
+		self::EVENT_DECK_CARDS_COMPLETED,
+		self::EVENT_SIGNING_REQUESTED,
+		self::EVENT_SIGNING_COMPLETED,
+		self::EVENT_SIGNING_FINISHED,
+		self::EVENT_SIGNING_CANCELLED,
+		self::EVENT_MEETING_CREATED,
+		self::EVENT_MEETING_DELETED,
+		self::EVENT_PROPOSAL_CONFIRMED,
+		self::EVENT_TALK_CALL_HELD,
+	];
+
+	/** The planning fields whose change is a milestone; preparation weeks are not. */
+	public const MAJOR_PLANNING_FIELDS = ['desiredStartDate', 'actualStartDate', 'actualHandoverDate', 'actualEndDate', 'executionWeeks'];
+
+	/** Days merged into one deck_cards_completed entry per person. */
+	public const DAY_SECONDS = 86400;
 
 	public function __construct(
 		private readonly ProjectActivityEventMapper $eventMapper,
@@ -148,7 +183,7 @@ class ProjectActivityService {
 		$payload['projectName'] = trim((string) ($project->getName() ?? ''));
 
 		try {
-			$this->eventMapper->createEvent($projectId, $eventType, $actorUid, $actorDisplayName, $payload, null, $source);
+			$this->eventMapper->createEvent($projectId, $eventType, $actorUid, $actorDisplayName, $payload, null, $source, self::isMajor($eventType, $payload));
 		} catch (\Throwable $e) {
 			$this->logger->error('Failed to record project activity event', [
 				'exception' => $e,
@@ -160,11 +195,46 @@ class ProjectActivityService {
 	}
 
 	/**
+	 * Whether an event is a milestone, shown on Communicatie's Mijlpalen tab:
+	 * the project's phases, progress on its board's process steps, signatures,
+	 * meetings and calls, and changes to the dates and weeks that set its plan.
+	 * A meeting counts when it is planned, moved or cancelled, not when only
+	 * its title or attendees change.
+	 *
+	 * @param array<string, mixed> $payload
+	 */
+	public static function isMajor(string $eventType, array $payload): bool {
+		// A file in someone's private folder is theirs alone.
+		if (($payload['storageScope'] ?? null) === 'private') {
+			return false;
+		}
+		if (in_array($eventType, self::MAJOR_EVENT_TYPES, true)) {
+			return true;
+		}
+		if ($eventType === self::EVENT_PLANNING_UPDATED) {
+			foreach ((array)($payload['changes'] ?? []) as $change) {
+				if (is_array($change) && in_array($change['field'] ?? null, self::MAJOR_PLANNING_FIELDS, true)) {
+					return true;
+				}
+			}
+			return false;
+		}
+		if ($eventType === self::EVENT_MEETING_UPDATED) {
+			$from = (string)($payload['fromStart'] ?? '');
+			return $from !== '' && $from !== (string)($payload['start'] ?? '');
+		}
+		return false;
+	}
+
+	/**
 	 * Records a thing someone may do many times in a row (a whiteboard save, a
 	 * chat message) as one entry per person per hour: a repeat within the hour
 	 * of that entry's first occurrence counts up its "count" and moves it to
 	 * now, carrying the newest payload. $groupKey keeps apart repeats that are
-	 * not the same thing (two direct chats).
+	 * not the same thing (two direct chats). $windowSeconds makes the window
+	 * longer, as for cards done in a day. With $listKey, the payload's list
+	 * under that key is added to the entry's list and "count" is its length,
+	 * so a card done twice in the window counts once.
 	 *
 	 * @param array<string, mixed> $payload
 	 */
@@ -177,6 +247,8 @@ class ProjectActivityService {
 		array $payload = [],
 		string $groupKey = '',
 		?DateTimeInterface $now = null,
+		int $windowSeconds = self::MERGE_WINDOW_SECONDS,
+		?string $listKey = null,
 	): void {
 		$projectId = (int) ($project->getId() ?? 0);
 		if ($projectId <= 0) {
@@ -191,14 +263,20 @@ class ProjectActivityService {
 				$firstAt = (int) ($previous['firstAt'] ?? ($latest->getOccurredAt()?->getTimestamp() ?? 0));
 				$sameGroup = (string) ($previous['mergeKey'] ?? '') === $groupKey;
 				$age = $now->getTimestamp() - $firstAt;
-				if ($sameGroup && $age >= 0 && $age < self::MERGE_WINDOW_SECONDS) {
+				if ($sameGroup && $age >= 0 && $age < $windowSeconds) {
 					$merged = array_merge($previous, $payload);
 					$merged['count'] = max(1, (int) ($previous['count'] ?? 1)) + 1;
+					if ($listKey !== null) {
+						$merged[$listKey] = array_values(array_unique(array_merge((array)($previous[$listKey] ?? []), (array)($payload[$listKey] ?? [])), SORT_REGULAR));
+						$merged['count'] = count($merged[$listKey]);
+					}
 					$merged['firstAt'] = $firstAt;
 					$merged['mergeKey'] = $groupKey;
 					$merged['projectName'] = trim((string) ($project->getName() ?? ''));
 					$latest->setPayloadArray($merged);
 					$latest->setOccurredAt($now);
+					// A merged meeting edit stays a milestone once it moved the meeting.
+					$latest->setMajor((bool)$latest->getMajor() || self::isMajor($eventType, $merged));
 					if ($actorDisplayName !== null) {
 						$latest->setActorDisplayName($actorDisplayName);
 					}
@@ -214,10 +292,20 @@ class ProjectActivityService {
 			]);
 		}
 
-		$payload['count'] = 1;
+		$payload['count'] = $listKey !== null ? count((array)($payload[$listKey] ?? [])) : 1;
 		$payload['firstAt'] = $now->getTimestamp();
 		$payload['mergeKey'] = $groupKey;
 		$this->recordWithActorInfo($project, $eventType, $source, $actorUid, $actorDisplayName, $payload);
+	}
+
+	/** Whether a group-chat call that started at this time is recorded already. */
+	public function hasCallHeld(Project $project, int $startedAt): bool {
+		foreach ($this->eventMapper->findRecentBySource((int)$project->getId(), self::SOURCE_TALK, 50) as $event) {
+			if ($event->getEventType() === self::EVENT_TALK_CALL_HELD && (int)($event->getPayloadArray()['startedAt'] ?? 0) === $startedAt) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public function recordProjectCreated(Project $project, ?IUser $actor = null): void {

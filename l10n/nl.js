@@ -2233,6 +2233,38 @@ OC.L10N.register(
     "Group chat": "Groepschat",
     "Open the project's group chat in Talk": "De groepschat van het project openen in ProjectLijn",
     "The chat could not be opened.": "De chat kon niet worden geopend.",
-    "Opening…": "Openen…"
+    "Opening…": "Openen…",
+    "Milestones": "Mijlpalen",
+    "The major events of this project: progress on the process steps, planning, signatures and meetings.": "De belangrijkste gebeurtenissen in dit project: voortgang van de processtappen, planning, ondertekeningen en afspraken.",
+    "Filter milestones": "Mijlpalen filteren",
+    "Loading milestones…": "Mijlpalen laden…",
+    "No milestones of this kind yet.": "Nog geen mijlpalen van deze soort.",
+    "No milestones yet. They appear here as the project moves on.": "Nog geen mijlpalen. Ze verschijnen hier naarmate het project vordert.",
+    "More milestones could not be loaded. Try again.": "Meer mijlpalen konden niet worden geladen. Probeer het opnieuw.",
+    "updated the project": "heeft het project bijgewerkt",
+    "Unknown date": "Onbekende datum",
+    "moved the meeting \"{title}\" from {from} to {to}": "heeft de afspraak ‘{title}’ verplaatst van {from} naar {to}",
+    "signed \"{file}\", the last signature: it is fully signed": "heeft ‘{file}’ als laatste ondertekend: het is volledig ondertekend",
+    "withdrew the signature request on \"{file}\" for {signers}": "heeft het ondertekeningsverzoek voor ‘{file}’ ingetrokken voor {signers}",
+    "withdrew a signature request on \"{file}\"": "heeft een ondertekeningsverzoek voor ‘{file}’ ingetrokken",
+    "completed the process step \"{title}\"": "heeft de processtap ‘{title}’ afgerond",
+    "reopened the process step \"{title}\"": "heeft de processtap ‘{title}’ heropend",
+    "_completed %n card_::_completed %n cards_": [
+        "heeft %n kaart afgerond",
+        "heeft %n kaarten afgerond"
+    ],
+    "_{cards} and %n more_::_{cards} and %n more_": [
+        "{cards} en nog %n",
+        "{cards} en nog %n"
+    ],
+    "_completed %n card: {cards}_::_completed %n cards: {cards}_": [
+        "heeft %n kaart afgerond: {cards}",
+        "heeft %n kaarten afgerond: {cards}"
+    ],
+    "held a call in the project chat ({duration})": "heeft een gesprek gevoerd in de projectchat ({duration})",
+    "held a call in the project chat": "heeft een gesprek gevoerd in de projectchat",
+    "{minutes} min": "{minutes} min",
+    "{hours} h {minutes} min": "{hours} u {minutes} min",
+    "{hours} h": "{hours} u"
 },
 "nplurals=2; plural=(n != 1);");

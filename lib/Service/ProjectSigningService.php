@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\ProjectCreatorAIO\Service;
 
+use OCA\ProjectCreatorAIO\Db\PrivateFolderLinkMapper;
 use OCA\ProjectCreatorAIO\Db\Project;
 use OCA\ProjectCreatorAIO\Db\ProjectSigningRequest;
 use OCA\ProjectCreatorAIO\Db\ProjectSigningRequestMapper;
@@ -11,6 +12,7 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\OCS\OCSException;
 use OCP\Files\IRootFolder;
 use OCP\Files\File;
+use OCP\Files\Folder;
 use OCP\Http\Client\IClientService;
 use OCP\IRequest;
 use OCP\IURLGenerator;
@@ -30,6 +32,7 @@ class ProjectSigningService {
 		private readonly ProjectActivityService $activityService,
 		private readonly LoggerInterface $logger,
 		?IL10N $l = null,
+		private readonly ?PrivateFolderLinkMapper $privateFolders = null,
 	) {
 		$this->l = $l ?? DefaultLanguageL10n::userL10n();
 	}
@@ -41,6 +44,28 @@ class ProjectSigningService {
 
 	public function getLatestForFile(int $projectId, int $fileId): ?ProjectSigningRequest {
 		return $this->mapper->findLatestByProjectAndFile($projectId, $fileId);
+	}
+
+	/**
+	 * Whether a file lies in a member's private folder of the project. Such a
+	 * file's signatures stay out of the milestones, which everyone on the
+	 * project sees.
+	 */
+	public function isInPrivateFolder(Project $project, int $fileId): bool {
+		if ($this->privateFolders === null || $fileId <= 0) {
+			return false;
+		}
+		try {
+			foreach ($this->privateFolders->findByProject((int)$project->getId()) ?? [] as $link) {
+				$folder = $this->rootFolder->getUserFolder((string)$link->getUserId())->getFirstNodeById((int)$link->getFolderId());
+				if ($folder instanceof Folder && $folder->getFirstNodeById($fileId) !== null) {
+					return true;
+				}
+			}
+		} catch (\Throwable $e) {
+			$this->logger->debug('Could not tell whether a signed file is private', ['exception' => $e]);
+		}
+		return false;
 	}
 
 	public function createRequest(Project $project, int $fileId, string $flow, array $signers, string $createdBy, array $placements = []): ProjectSigningRequest {
@@ -76,11 +101,11 @@ class ProjectSigningService {
 			$this->createLibreSignPlacements($response, $signers, $placements);
 			$record->setStatus('pending');
 			$record = $this->mapper->saveRecord($record);
-			$this->activityService->recordWithActorInfo($project, 'signing_requested', ProjectActivityService::SOURCE_FILES, $createdBy, $createdBy, [
+			$this->activityService->recordWithActorInfo($project, ProjectActivityService::EVENT_SIGNING_REQUESTED, ProjectActivityService::SOURCE_FILES, $createdBy, $createdBy, [
 				'fileId' => $fileId,
 				'fileName' => $file->getName(),
 				'signerCount' => count($signers),
-			]);
+			] + ($this->isInPrivateFolder($project, $fileId) ? ['storageScope' => 'private'] : []));
 			return $record;
 		} catch (\Throwable $e) {
 			$record->setStatus('failed');
