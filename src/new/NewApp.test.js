@@ -6,7 +6,7 @@ import * as l10n from './l10n.mjs'
 import { readRoute, interfaceUrl, normalizeTab } from './navigation.js'
 const script = readFileSync(new URL('./NewApp.vue', import.meta.url), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/^import .*$/gm, '').replace('export default', 'globalThis.component =')
 function app(api, browser = {}) {
- const env = { ...l10n, history: { pushState() {}, replaceState() {} }, overviewState: {}, api, readRoute, interfaceUrl, normalizeTab, generateUrl: x => x, location: { pathname: '/apps/projectcreatoraio/', search: '' }, NcContent: {}, NcAppContent: {}, ProjectList: {}, ProjectShelf: {}, ProjectHeader: {}, NewOverview: {}, ProjectModule: {}, NewCreate: {}, TourLauncher: {}, isPractice: () => false, errorMessage: () => 'error' }
+ const env = { ...l10n, history: { pushState() {}, replaceState() {} }, overviewState: {}, api, readRoute, interfaceUrl, normalizeTab, generateUrl: x => x, location: { pathname: '/apps/projectcreatoraio/', search: '' }, NcContent: {}, NcAppContent: {}, ProjectList: {}, ProjectShelf: {}, ProjectHeader: {}, NewOverview: {}, ProjectModule: {}, NewCreate: {}, TourLauncher: {}, HelpCircleOutline: {}, isPractice: () => false, errorMessage: () => 'error' }
  Object.assign(env, browser)
  vm.runInNewContext(script, env)
  const component = env.component

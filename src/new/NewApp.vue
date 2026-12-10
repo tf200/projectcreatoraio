@@ -13,7 +13,7 @@
     </section>
     <template v-else>
      <p v-if="isExternal" class="pc-guest-banner" role="note">{{ guestOf ? t('Guest of {organizations}', { organizations: guestOf }) : t('Guest') }} · {{ t('You see only the projects you were invited to.') }}</p>
-     <ProjectShelf ref="shelf" :projects="projects" :selected-id="route.projectId" :selected-name="project ? project.name : ''" :loading="listLoading" :error="listError" :filters="filters" :base="base" :is-global-admin="context.isGlobalAdmin" :is-organization-admin="context.organizationRole === 'admin' && !context.isGlobalAdmin" :my-project-ids="myProjectIds" :recent-project-ids="recentProjectIds" :can-create="!isExternal" @filter="setFilter" @open="navigate($event, route.tab)" @retry="retryList" @create="openCreate" :can-tour="!isExternal" @tour="openTour" />
+     <ProjectShelf ref="shelf" :projects="projects" :selected-id="route.projectId" :selected-name="project ? project.name : ''" :loading="listLoading" :error="listError" :filters="filters" :base="base" :is-global-admin="context.isGlobalAdmin" :is-organization-admin="context.organizationRole === 'admin' && !context.isGlobalAdmin" :my-project-ids="myProjectIds" :recent-project-ids="recentProjectIds" :can-create="!isExternal" @filter="setFilter" @open="navigate($event, route.tab)" @retry="retryList" @create="openCreate" />
      <TourLauncher v-if="!practice && !isExternal" ref="tour" />
     <p v-if="deletedNotice" class="pc-view__notice pc-view__notice--ok pc-created-notice" role="status">{{ deletedNotice }}</p>
     <NewCreate v-if="route.create" :context="context" :back-label="returnLabel" :back-href="returnHref" @cancel="cancelCreate" @created="onCreated" />
@@ -26,7 +26,7 @@
      </section>
      <template v-else-if="project">
       <p v-if="createdNotice && createdNotice.projectId === route.projectId" class="pc-view__notice pc-view__notice--ok pc-created-notice" role="status">{{ createdNotice.text }}</p>
-      <ProjectHeader ref="header" @updated="refreshProject" @deleted="onDeleted" :overview="overview" :context="context" :project="project" :tab="route.tab" :base="base" @navigate="navigate(route.projectId, $event)" />
+      <ProjectHeader ref="header" :can-tour="!isExternal" @tour="openTour" @updated="refreshProject" @deleted="onDeleted" :overview="overview" :context="context" :project="project" :tab="route.tab" :base="base" @navigate="navigate(route.projectId, $event)" />
       <NewOverview :overview="overview" :context="context" @retry="reloadOverview" v-if="route.tab === 'overview'" :project="project" @edit-details="$refs.header.openDetails()" @navigate="navigate(route.projectId, $event)" />
       <section v-else class="pc-module" :class="'pc-module--' + route.tab" :aria-label="tabLabel" :aria-busy="projectLoading">
        <div v-if="moduleError" class="pc-state" role="alert"><h2>{{ t('Section unavailable') }}</h2><p>{{ t('This section could not be shown.') }}</p><button class="pc-button" @click="moduleError = false">{{ t('Try again') }}</button></div>
@@ -39,6 +39,7 @@
      <p v-if="isExternal">{{ t('Choose a project from the shelf above.') }}</p>
      <p v-else>{{ t('Create a project to get started. Your projects will appear in the shelf above.') }}</p>
      <a v-if="!isExternal" class="pc-button" :href="base + '/create'" @click.prevent="openCreate">{{ t('New project') }}</a>
+     <button v-if="!isExternal" type="button" class="pc-secondary pc-state-tour" @click="openTour"><HelpCircleOutline :size="18" />{{ t('Guided tour') }}</button>
     </section>
     </template>
    </main>
@@ -60,12 +61,13 @@ import NewOverview from './NewOverview.vue'
 import ProjectModule from './ProjectModule.vue'
 import NewCreate from './NewCreate.vue'
 import TourLauncher from './TourLauncher.vue'
+import HelpCircleOutline from 'vue-material-design-icons/HelpCircleOutline.vue'
 import { isPractice } from './practice/mode.js'
 
 export default {
  mixins: [overviewState],
  name: 'NewProjectApp',
- components: { NcContent, NcAppContent, ProjectShelf, ProjectHeader, NewOverview, ProjectModule, NewCreate, TourLauncher },
+ components: { NcContent, NcAppContent, ProjectShelf, ProjectHeader, NewOverview, ProjectModule, NewCreate, TourLauncher, HelpCircleOutline },
  data() {
   return { practice: isPractice(), base: generateUrl('/apps/projectcreatoraio'), route: readRoute(location.pathname, location.search), context: null, contextLoading: true, contextError: '', projects: [], myProjectIds: [], recentProjectIds: [], listLoaded: false, listLoading: false, listError: '', project: null, projectLoading: false, projectError: '', filters: { query: '', status: 'all', sort: 'recent', organization: 'all', scope: 'all', client: '' }, moduleError: false, directChatUser: null, returnRoute: null, createdNotice: null, deletedNotice: '', requestVersion: 0, listVersion: 0, contextVersion: 0 }
  },

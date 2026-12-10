@@ -173,13 +173,20 @@ test('the popup sits beside what it points at, inside the window', () => {
 	assert.ok(placePopover(null, { width: 360, height: 900 }, { ...viewport, top: 44 }).top >= 60)
 })
 
-test('the Guided tour button sits in the projects bar, not for external collaborators', async () => {
+test('the Guided tour sits in the project\'s More menu and on the empty page, not for external collaborators', async () => {
 	const { readFileSync } = await import('node:fs')
-	const shelf = readFileSync(new URL('../ProjectShelf.vue', import.meta.url), 'utf8')
-	const app = readFileSync(new URL('../NewApp.vue', import.meta.url), 'utf8')
-	assert.match(shelf, /<button v-if="canTour"[^>]*class="[^"]*pc-shelf-tour"[^>]*@click="\$emit\('tour'\)"/)
-	assert.match(shelf, /canTour: \{ type: Boolean, default: false \}/)
-	assert.match(app, /:can-tour="!isExternal" @tour="openTour"/)
+	const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
+	const actions = read('ProjectActions.vue')
+	const header = read('ProjectHeader.vue')
+	const app = read('NewApp.vue')
+	const more = actions.slice(actions.indexOf('id="pc-actions-more"'), actions.indexOf('</template>\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t</div>'))
+	assert.match(more, /<template v-if="canTour">[\s\S]*@click="startTour"[\s\S]*t\('Guided tour'\)/)
+	assert.match(actions, /canTour: \{ type: Boolean, default: false \}/)
+	assert.match(actions, /startTour\(\) \{\n\t\t\tthis\.open = ''\n\t\t\tthis\.\$emit\('tour'\)/)
+	assert.match(header, /<ProjectActions [^>]*:can-tour="canTour" @tour="\$emit\('tour'\)"/)
+	assert.match(app, /<ProjectHeader [^>]*:can-tour="!isExternal" @tour="openTour"/)
+	assert.match(app, /<button v-if="!isExternal" type="button" class="pc-secondary pc-state-tour" @click="openTour">/)
+	assert.doesNotMatch(read('ProjectShelf.vue'), /tour/i, 'the projects bar has no tour button any more')
 	assert.match(app, /<TourLauncher v-if="!practice && !isExternal"/)
 })
 

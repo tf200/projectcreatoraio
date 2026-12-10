@@ -2,7 +2,7 @@
  <header class="pc-project-header">
   <div class="pc-header-main">
    <div class="pc-project-identity"><h1>{{ project.name }}</h1><div class="pc-project-meta"><span>#{{ project.number }}</span><span>{{ t('{type} project', { type: projectType }) }}</span><span v-if="project.loc_city" ref="location" class="pc-location"><button ref="locationButton" type="button" class="pc-location__btn" :aria-expanded="String(locationOpen)" aria-controls="pc-location-pop" @click="toggleLocation"><MapMarkerOutline :size="17" />{{ project.loc_city }}<ChevronDown :size="14" class="pc-location__caret" /></button><div v-if="locationOpen" id="pc-location-pop" class="pc-location__pop" role="dialog" :aria-label="t('Project location')"><LocationMenu :street="project.loc_street || ''" :city="project.loc_city || ''" :zip="project.loc_zip || ''" :search-url="locationUrl" @edit="editLocation" /></div></span><span>{{ project.client_name }}</span></div></div>
-   <ProjectActions ref="actions" class="pc-header-actions" :project="project" :context="context" @navigate="$emit('navigate', $event)" @updated="$emit('updated')" @deleted="$emit('deleted', $event)" />
+   <ProjectActions ref="actions" class="pc-header-actions" :project="project" :context="context" :can-tour="canTour" @tour="$emit('tour')" @navigate="$emit('navigate', $event)" @updated="$emit('updated')" @deleted="$emit('deleted', $event)" />
   </div>
   <div class="pc-badges">
    <span class="pc-badge" :class="{ 'pc-positive': Number(project.status) === 1 }"><CircleOutline :size="15" />{{ t('Status: {status}', { status: lowerFirst(statusLabel) }) }}</span>
@@ -40,7 +40,7 @@ import { getProjectStatusLabel } from '../constants/project-statuses.js'
 import { interfaceUrl } from './navigation.js'
 export default {
  components: { ProjectActions, LocationMenu, ChevronDown, MapMarkerOutline, CircleOutline, ChartDonut, AlertCircleOutline, FlagOutline, CalendarMonthOutline, AccountGroupOutline },
- props: { context: { type: Object, required: true }, overview: { type: Object, required: true }, project: { type: Object, required: true }, tab: { type: String, required: true }, base: { type: String, required: true } },
+ props: { context: { type: Object, required: true }, overview: { type: Object, required: true }, project: { type: Object, required: true }, tab: { type: String, required: true }, base: { type: String, required: true }, canTour: { type: Boolean, default: false } },
  data: () => ({ locationOpen: false }),
  computed: {
   progress() { return progressSummary(this.overview.planning.data) },

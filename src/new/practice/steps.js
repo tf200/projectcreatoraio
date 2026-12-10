@@ -152,7 +152,7 @@ export function allSteps() {
 			chapter: 0,
 			final: true,
 			title: () => t('Done!'),
-			text: () => t('You now know your way around a project. The practice project disappears when you close; your own projects have not changed. You can always find the tour under Guided tour.'),
+			text: () => t('You now know your way around a project. The practice project disappears when you close; your own projects have not changed. You can always find the tour again in a project, under More.'),
 			targets: () => [],
 		},
 	]

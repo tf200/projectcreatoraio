@@ -100,6 +100,16 @@
 						<TrayArrowDown :size="16" />
 						<span>{{ t('Export project') }}<small>{{ t('A ZIP of its files; you get a notification when it is ready') }}</small></span>
 					</button>
+					<template v-if="canTour">
+						<div class="pc-actions__sep" />
+						<button type="button"
+							role="menuitem"
+							class="pc-actions__item"
+							@click="startTour">
+							<HelpCircleOutline :size="16" />
+							<span>{{ t('Guided tour') }}</span>
+						</button>
+					</template>
 					<template v-if="can.delete">
 						<div class="pc-actions__sep" />
 						<button type="button"
@@ -281,6 +291,7 @@ import AccountGroupOutline from 'vue-material-design-icons/AccountGroupOutline.v
 import Check from 'vue-material-design-icons/Check.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import DotsHorizontal from 'vue-material-design-icons/DotsHorizontal.vue'
+import HelpCircleOutline from 'vue-material-design-icons/HelpCircleOutline.vue'
 import MapMarkerOutline from 'vue-material-design-icons/MapMarkerOutline.vue'
 import PencilOutline from 'vue-material-design-icons/PencilOutline.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
@@ -297,14 +308,17 @@ import { permissionsOf, detailsDraft, clientDraft, changesOf, detailsFields, CLI
 
 // The project header's actions in the new layout: Contacts and More, which
 // holds what the current interface's project menu does (edit details, client
-// and address, status, export, delete) so nobody has to leave. The project's
+// and address, status, export, delete) so nobody has to leave, and the
+// guided tour. The project's
 // group chat is opened from the Members tab.
 export default {
 	name: 'ProjectActions',
-	components: { AccountGroupOutline, Check, ChevronDown, DotsHorizontal, MapMarkerOutline, PencilOutline, TrashCanOutline, TrayArrowDown, RoleChips },
+	components: { AccountGroupOutline, Check, ChevronDown, DotsHorizontal, HelpCircleOutline, MapMarkerOutline, PencilOutline, TrashCanOutline, TrayArrowDown, RoleChips },
 	props: {
 		project: { type: Object, required: true },
 		context: { type: Object, required: true },
+		// The guided tour's menu item; not for external collaborators.
+		canTour: { type: Boolean, default: false },
 	},
 	data() {
 		return {
@@ -362,6 +376,10 @@ export default {
 		},
 		onOutside(event) {
 			if (this.open && !this.$el.querySelector('.pc-actions__row').contains(event.target)) this.open = ''
+		},
+		startTour() {
+			this.open = ''
+			this.$emit('tour')
 		},
 		pick(tab) {
 			this.open = ''

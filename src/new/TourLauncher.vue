@@ -26,7 +26,7 @@
 					</button>
 				</div>
 				<p class="pc-tour-launcher__fine">
-					{{ t('You practise with a made-up project: nothing is saved and nobody else sees it. You can always find the tour under Guided tour.') }}
+					{{ t('You practise with a made-up project: nothing is saved and nobody else sees it. You can always find the tour again in a project, under More.') }}
 				</p>
 			</section>
 		</div>
