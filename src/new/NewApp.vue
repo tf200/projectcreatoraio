@@ -13,7 +13,8 @@
     </section>
     <template v-else>
      <p v-if="isExternal" class="pc-guest-banner" role="note">{{ guestOf ? t('Guest of {organizations}', { organizations: guestOf }) : t('Guest') }} · {{ t('You see only the projects you were invited to.') }}</p>
-     <ProjectShelf ref="shelf" :projects="projects" :selected-id="route.projectId" :selected-name="project ? project.name : ''" :loading="listLoading" :error="listError" :filters="filters" :base="base" :is-global-admin="context.isGlobalAdmin" :is-organization-admin="context.organizationRole === 'admin' && !context.isGlobalAdmin" :my-project-ids="myProjectIds" :recent-project-ids="recentProjectIds" :can-create="!isExternal" @filter="setFilter" @open="navigate($event, route.tab)" @retry="retryList" @create="openCreate" />
+     <ProjectShelf ref="shelf" :projects="projects" :selected-id="route.projectId" :selected-name="project ? project.name : ''" :loading="listLoading" :error="listError" :filters="filters" :base="base" :is-global-admin="context.isGlobalAdmin" :is-organization-admin="context.organizationRole === 'admin' && !context.isGlobalAdmin" :my-project-ids="myProjectIds" :recent-project-ids="recentProjectIds" :can-create="!isExternal" @filter="setFilter" @open="navigate($event, route.tab)" @retry="retryList" @create="openCreate" :can-tour="!isExternal" @tour="openTour" />
+     <TourLauncher v-if="!practice && !isExternal" ref="tour" />
     <p v-if="deletedNotice" class="pc-view__notice pc-view__notice--ok pc-created-notice" role="status">{{ deletedNotice }}</p>
     <NewCreate v-if="route.create" :context="context" :back-label="returnLabel" :back-href="returnHref" @cancel="cancelCreate" @created="onCreated" />
     <template v-else-if="route.projectId">
@@ -58,13 +59,15 @@ import ProjectHeader from './ProjectHeader.vue'
 import NewOverview from './NewOverview.vue'
 import ProjectModule from './ProjectModule.vue'
 import NewCreate from './NewCreate.vue'
+import TourLauncher from './TourLauncher.vue'
+import { isPractice } from './practice/mode.js'
 
 export default {
  mixins: [overviewState],
  name: 'NewProjectApp',
- components: { NcContent, NcAppContent, ProjectShelf, ProjectHeader, NewOverview, ProjectModule, NewCreate },
+ components: { NcContent, NcAppContent, ProjectShelf, ProjectHeader, NewOverview, ProjectModule, NewCreate, TourLauncher },
  data() {
-  return { base: generateUrl('/apps/projectcreatoraio'), route: readRoute(location.pathname, location.search), context: null, contextLoading: true, contextError: '', projects: [], myProjectIds: [], recentProjectIds: [], listLoaded: false, listLoading: false, listError: '', project: null, projectLoading: false, projectError: '', filters: { query: '', status: 'all', sort: 'recent', organization: 'all', scope: 'all', client: '' }, moduleError: false, directChatUser: null, returnRoute: null, createdNotice: null, deletedNotice: '', requestVersion: 0, listVersion: 0, contextVersion: 0 }
+  return { practice: isPractice(), base: generateUrl('/apps/projectcreatoraio'), route: readRoute(location.pathname, location.search), context: null, contextLoading: true, contextError: '', projects: [], myProjectIds: [], recentProjectIds: [], listLoaded: false, listLoading: false, listError: '', project: null, projectLoading: false, projectError: '', filters: { query: '', status: 'all', sort: 'recent', organization: 'all', scope: 'all', client: '' }, moduleError: false, directChatUser: null, returnRoute: null, createdNotice: null, deletedNotice: '', requestVersion: 0, listVersion: 0, contextVersion: 0 }
  },
  computed: {
   hasAccess() { return !!(this.context?.isGlobalAdmin || this.context?.organizationId || this.context?.isExternal) },
@@ -93,6 +96,8 @@ export default {
    finally { if (version === this.contextVersion) this.contextLoading = false }
   },
   setFilter({ key, value }) { this.$set(this.filters, key, value) },
+  // The Guided tour button: the tour over this page, or, on the practice page, its start card.
+  openTour() { if (this.practice) this.$emit('tour'); else this.$refs.tour?.open() },
   async loadList() {
    const version = ++this.listVersion
    this.listLoading = true; this.listError = ''

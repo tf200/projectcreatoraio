@@ -4,6 +4,10 @@ return [
     "routes" => [
         // The new interface is the default; /new/... addresses from before redirect.
         ['name' => 'page#create', 'url' => '/create', 'verb' => 'GET'],
+        // The guided tour: its practice page, and whether its welcome card was seen.
+        ['name' => 'page#practice', 'url' => '/practice', 'verb' => 'GET'],
+        ['name' => 'tour_api#state', 'url' => '/api/v1/tour', 'verb' => 'GET'],
+        ['name' => 'tour_api#markSeen', 'url' => '/api/v1/tour/seen', 'verb' => 'POST'],
         ['name' => 'page#legacy', 'url' => '/legacy', 'verb' => 'GET'],
         ['name' => 'page#legacyProject', 'url' => '/legacy/{projectId}', 'verb' => 'GET', 'requirements' => ['projectId' => '\\d+']],
         ['name' => 'page#newIndex', 'url' => '/new', 'verb' => 'GET'],

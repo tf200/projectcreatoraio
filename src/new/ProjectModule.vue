@@ -45,6 +45,7 @@ import Download from 'vue-material-design-icons/Download.vue'
 import { sharedZipUrl, withoutNotes } from './documents.js'
 import { t } from './l10n.mjs'
 import { api } from './api.js'
+import { isPractice } from './practice/mode.js'
 
 const loaders = {
 	tasks: () => import('./NewTasks.vue'),
@@ -52,7 +53,8 @@ const loaders = {
 	planning: () => import('../components/ProjectTimeline/GanttChart.vue'),
 	documents: () => import('../components/ProjectFiles/ProjectFilesBrowser.vue'),
 	intake: () => import('./NewIntake.vue'),
-	whiteboard: () => import('../components/ProjectWhiteboard/WhiteboardBoard.vue'),
+	// The practice project has no whiteboard file: it shows a picture of one.
+	whiteboard: () => (isPractice() ? import('./practice/PracticeWhiteboard.vue') : import('../components/ProjectWhiteboard/WhiteboardBoard.vue')),
 	activity: () => import('./NewActivity.vue'),
 	members: () => import('./NewMembers.vue'),
 	agenda: () => import('./NewCalendar.vue'),

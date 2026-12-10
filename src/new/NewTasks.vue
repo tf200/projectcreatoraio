@@ -84,6 +84,7 @@ import MemberAccess from './MemberAccess.vue'
 import { api, errorMessage } from './api.js'
 import { accessOf } from './board-access.js'
 import { t } from './l10n.mjs'
+import { isPractice } from './practice/mode.js'
 
 // After the embedded board changes something, read the progress again once it
 // has settled, so a moved card is counted where it now is.
@@ -138,6 +139,11 @@ export default {
 		},
 		async mountEmbedded(options) {
 			this.stopFollowingBoard()
+			// The practice project has no Deck board; its progress above stands for it.
+			if (isPractice()) {
+				this.embeddedError = t('In the practice project the task board itself does not open. On a real project you work on the tasks here.')
+				return
+			}
 			await DeckBoard.methods.mountEmbedded.call(this, options)
 			this.followBoard()
 		},

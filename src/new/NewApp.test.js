@@ -6,7 +6,7 @@ import * as l10n from './l10n.mjs'
 import { readRoute, interfaceUrl, normalizeTab } from './navigation.js'
 const script = readFileSync(new URL('./NewApp.vue', import.meta.url), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/^import .*$/gm, '').replace('export default', 'globalThis.component =')
 function app(api, browser = {}) {
- const env = { ...l10n, history: { pushState() {}, replaceState() {} }, overviewState: {}, api, readRoute, interfaceUrl, normalizeTab, generateUrl: x => x, location: { pathname: '/apps/projectcreatoraio/', search: '' }, NcContent: {}, NcAppContent: {}, ProjectList: {}, ProjectShelf: {}, ProjectHeader: {}, NewOverview: {}, ProjectModule: {}, NewCreate: {}, errorMessage: () => 'error' }
+ const env = { ...l10n, history: { pushState() {}, replaceState() {} }, overviewState: {}, api, readRoute, interfaceUrl, normalizeTab, generateUrl: x => x, location: { pathname: '/apps/projectcreatoraio/', search: '' }, NcContent: {}, NcAppContent: {}, ProjectList: {}, ProjectShelf: {}, ProjectHeader: {}, NewOverview: {}, ProjectModule: {}, NewCreate: {}, TourLauncher: {}, isPractice: () => false, errorMessage: () => 'error' }
  Object.assign(env, browser)
  vm.runInNewContext(script, env)
  const component = env.component
@@ -138,4 +138,21 @@ test('New project opens in the new layout, goes back to where it came from, and 
  assert.equal(instance.createdNotice.text, 'Nieuw is ready: board, folders, whiteboard and chat are set up.')
  await instance.navigate(21, 'overview')
  assert.equal(instance.createdNotice, null, 'the notice goes once you move on')
+})
+
+test('the Guided tour button opens the tour, or on the practice page its start card', () => {
+ let opened = 0
+ const real = app({})
+ real.$refs = { tour: { open() { opened++ } } }
+ real.$emit = () => assert.fail('the real page opens the tour itself')
+ real.openTour()
+ assert.equal(opened, 1)
+
+ const practice = app({}, { isPractice: () => true })
+ const emitted = []
+ practice.$refs = { tour: { open() { opened++ } } }
+ practice.$emit = name => emitted.push(name)
+ practice.openTour()
+ assert.deepEqual(emitted, ['tour'])
+ assert.equal(opened, 1)
 })

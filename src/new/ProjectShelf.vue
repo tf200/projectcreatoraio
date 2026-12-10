@@ -7,6 +7,7 @@
    <button ref="expand" class="pc-secondary pc-shelf-expand" aria-haspopup="dialog" @click="openPicker"><ArrowExpand :size="18" />{{ t('Expand') }}</button>
    <button v-if="selectedId" class="pc-secondary pc-shelf-toggle" :aria-expanded="String(!folded)" @click="collapsed = !collapsed">{{ folded ? t('Show shelf') : t('Hide') }}<component :is="folded ? 'ChevronDown' : 'ChevronUp'" :size="18" /></button>
    <a v-if="canCreate" class="pc-button pc-shelf-create" :href="base + '/create'" @click.prevent="$emit('create')">+ {{ t('New project') }}</a>
+   <button v-if="canTour" type="button" class="pc-secondary pc-shelf-tour" @click="$emit('tour')"><HelpCircleOutline :size="18" />{{ t('Guided tour') }}</button>
   </div>
   <div v-if="loading" class="pc-shelf-message" role="status">{{ t('Loading projects…') }}</div>
   <div v-else-if="error" class="pc-shelf-message" role="alert"><span>{{ error }}</span><button class="pc-secondary" @click="$emit('retry')">{{ t('Try again') }}</button></div>
@@ -31,17 +32,20 @@ import ArrowExpand from 'vue-material-design-icons/ArrowExpand.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import Close from 'vue-material-design-icons/Close.vue'
+import HelpCircleOutline from 'vue-material-design-icons/HelpCircleOutline.vue'
 import ProjectList from './ProjectList.vue'
 import { filterProjects, interfaceUrl } from './navigation.js'
 import { getProjectStatusLabel } from '../constants/project-statuses.js'
 
 export default {
  name: 'ProjectShelf',
- components: { ArrowExpand, ChevronDown, ChevronUp, Close, ProjectList },
+ components: { ArrowExpand, ChevronDown, ChevronUp, Close, HelpCircleOutline, ProjectList },
  props: {
   projects: { type: Array, required: true }, selectedId: { type: Number, default: null }, selectedName: { type: String, default: '' },
   loading: Boolean, error: { type: String, default: '' }, filters: { type: Object, required: true }, base: { type: String, required: true },
   isGlobalAdmin: Boolean, isOrganizationAdmin: Boolean, myProjectIds: { type: Array, default: () => [] }, recentProjectIds: { type: Array, default: () => [] }, canCreate: { type: Boolean, default: true },
+  // The guided tour's button; not for external collaborators.
+  canTour: { type: Boolean, default: false },
  },
  // Folded by default while a project is open; with none open the shelf is how to pick one.
  data() { return { collapsed: true } },

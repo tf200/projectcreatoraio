@@ -65,6 +65,21 @@ class PageController extends Controller {
 		return $this->renderPage('new');
 	}
 
+	/**
+	 * The guided tour's practice page: the project pages on a made-up project,
+	 * shown in a frame over the real ones. Its data never comes from the server.
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function practice(): TemplateResponse|NotFoundResponse {
+		if ($this->userSession->getUser() === null) {
+			return new NotFoundResponse();
+		}
+		$response = new TemplateResponse(Application::APP_ID, 'practice', [], TemplateResponse::RENDER_AS_BASE);
+		$response->getContentSecurityPolicy()->addAllowedWorkerSrcDomain("'self'");
+		return $response;
+	}
+
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function legacy(): TemplateResponse|NotFoundResponse|RedirectResponse {

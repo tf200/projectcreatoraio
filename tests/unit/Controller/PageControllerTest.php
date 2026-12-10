@@ -55,6 +55,14 @@ final class PageControllerTest extends TestCase {
 		self::assertSame('/apps/projectcreatoraio/21', $this->redirect($this->controller(['tab' => ['deck']])->newProject('21')));
 	}
 
+	public function testPracticePageIsTheTourWithoutTheNextcloudHeader(): void {
+		$response = $this->controller()->practice();
+
+		self::assertSame('practice', $this->template($response));
+		self::assertSame(TemplateResponse::RENDER_AS_BASE, $response->getRenderAs());
+		self::assertInstanceOf(NotFoundResponse::class, $this->controller(user: false)->practice());
+	}
+
 	public function testSignedOutVisitorsGetNotFound(): void {
 		self::assertInstanceOf(NotFoundResponse::class, $this->controller(user: false)->index());
 	}
