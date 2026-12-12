@@ -7,7 +7,7 @@ const theme = read('./planning-theme.css')
 
 // Every selector, with comments and @container wrappers stripped.
 function selectorsOf(css) {
-	const body = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@container[^{]*\{/g, '')
+	const body = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(container|media)[^{]*\{/g, '')
 	return [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap(match => match[1].split(',')).map(s => s.trim()).filter(Boolean)
 }
 

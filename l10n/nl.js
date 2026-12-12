@@ -1,6 +1,9 @@
 OC.L10N.register(
     "projectcreatoraio",
     {
+    "Work on site": "Werk op locatie",
+    "Fold the project timeline": "Projecttijdlijn inklappen",
+    "Unfold the project timeline": "Projecttijdlijn uitklappen",
     "%1$s - %2$s & %3$s": "%1$s - %2$s en %3$s",
     "%1$s and %2$s": "%1$s en %2$s",
     "%1$s by %2$s on %3$s": "%1$s door %2$s op %3$s",

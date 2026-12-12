@@ -8,6 +8,8 @@
 			:can-hand-over="canHandOver && !whatIf.active"
 			:saving="savingDesiredDate"
 			:refusal="dateRefusal"
+			:timeline-order="keyDatesTimeline"
+			:foldable="keyDatesTimeline"
 			@save-desired-date="onSaveDesiredDate"
 			@save-actual-date="onSaveActualDate"
 			@save-handover-date="onSaveHandoverDate"
@@ -853,6 +855,11 @@ export default {
 		organizationId: {
 			type: Number,
 			default: null,
+		},
+		// The new interface: key dates in timeline order, folded from their title.
+		keyDatesTimeline: {
+			type: Boolean,
+			default: false,
 		},
 	},
 	data() {

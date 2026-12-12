@@ -1,9 +1,19 @@
 <template>
-	<div class="timeline-kpi-bar">
+	<div class="timeline-kpi-bar" :class="{ 'timeline-kpi-bar--timeline': timelineOrder, 'timeline-kpi-bar--folded': folded }">
 		<!-- Top Status Badges Row -->
 		<div class="timeline-kpi-bar__status-row">
 			<div class="timeline-kpi-bar__title-tag">
-				<span class="tag-label">{{ t('PROJECT TIMELINE') }}</span>
+				<button
+					v-if="foldable"
+					type="button"
+					class="timeline-kpi-bar__fold"
+					:aria-expanded="folded ? 'false' : 'true'"
+					:title="folded ? t('Unfold the project timeline') : t('Fold the project timeline')"
+					@click="toggleFolded">
+					<ChevronDown :size="20" class="timeline-kpi-bar__chevron" />
+					<span class="tag-label">{{ t('PROJECT TIMELINE') }}</span>
+				</button>
+				<span v-else class="tag-label">{{ t('PROJECT TIMELINE') }}</span>
 			</div>
 
 			<div class="timeline-kpi-bar__badges">
@@ -18,321 +28,171 @@
 			</div>
 		</div>
 
-		<!-- KPI Metric Cards Row -->
-		<div class="timeline-kpi-bar__cards">
-			<!-- Phase 1: Initiation & Readiness Group -->
-			<section class="kpi-phase kpi-phase--initiation">
-				<div class="kpi-phase__label">{{ t('Initiation') }}</div>
-				<div class="kpi-group kpi-group--initiation">
-					<!-- 1. Request Date -->
-					<div class="kpi-card">
-						<div class="kpi-card__step">1</div>
-						<div class="kpi-card__icon kpi-card__icon--calendar">
-							<Calendar :size="18" />
-						</div>
-						<div class="kpi-card__content">
-							<div class="kpi-card__label">{{ t('Request date') }}</div>
-							<div class="kpi-card__value">{{ formatDisplayDate(kpis.requestDate) || '—' }}</div>
-							<div class="kpi-card__subtext">{{ t('Project kickoff') }}</div>
-						</div>
-					</div>
+		<!-- Folded: one line with each phase and its key date -->
+		<p v-if="folded" class="timeline-kpi-bar__summary">
+			<template v-for="(item, i) in foldedSummary">
+				<span
+					v-if="i > 0"
+					:key="item.key + '-sep'"
+					class="timeline-kpi-bar__summary-sep"
+					aria-hidden="true">›</span>
+				<span :key="item.key" class="timeline-kpi-bar__summary-item">
+					<span class="timeline-kpi-bar__summary-phase">{{ item.label }}</span>
+					<strong>{{ item.value }}</strong>
+				</span>
+			</template>
+		</p>
 
-					<div class="kpi-connector" :class="{ 'kpi-connector--active': processStatus === 'complete' }"></div>
+		<!-- KPI Metric Cards Row: the phases and their steps come from kpiPhases -->
+		<div v-if="!folded" class="timeline-kpi-bar__cards">
+			<template v-for="(phase, p) in kpiPhases">
+				<!-- Phase Link Connector (hidden on stacked layouts) -->
+				<div
+					v-if="p > 0"
+					:key="phase.key + '-link'"
+					class="kpi-connector kpi-connector--group-link"
+					:class="{ 'kpi-connector--active': phase.linkActive }"></div>
 
-					<!-- 2. Process Steps Completion -->
-					<div class="kpi-card kpi-card--process" :class="{ 'kpi-card--complete': processStatus === 'complete' }">
-						<div class="kpi-card__step">2</div>
-						<div class="kpi-card__icon" :class="processIconClass">
-							<CheckboxMarkedCircleOutline v-if="processStatus === 'complete'" :size="18" />
-							<ClockOutline v-else-if="processStatus === 'incomplete'" :size="18" />
-							<AlertCircleOutline v-else :size="18" />
-						</div>
-						<div class="kpi-card__content">
-							<div class="kpi-card__header-line">
-								<span class="kpi-card__label">{{ t('Process steps') }}</span>
-								<span class="kpi-process-pill" :class="processPillClass">
-									{{ processStatusLabel }}
-								</span>
-							</div>
-
-							<div class="process-metrics-row">
-								<div class="process-counter-badge" :class="processBadgeClass">
-									<span class="process-counter-count">{{ processDoneCount }}</span>
-									<span class="process-counter-divider">/</span>
-									<span class="process-counter-total">{{ processTotalRequired }}</span>
-									<span class="process-counter-suffix">{{ t('done') }}</span>
-								</div>
-								<span
-									v-if="hasMissingTitles"
-									class="process-missing-chip"
-									:title="t('Missing required checklist cards:\n• {titles}', { titles: missingTitlesList.join('\n• ') })">
-									{{ t('Missing {n}', { n: missingTitlesList.length }) }}
-								</span>
-							</div>
-
-							<div class="kpi-card__subtext process-subtext" :title="processSubtextTitle">
-								<template v-if="processStatus === 'complete'">
-									{{ t('All steps complete') }}
-								</template>
-								<template v-else-if="coordinationDurationText">
-									{{ t('{duration} pending', { duration: coordinationDurationText }) }}
-								</template>
-								<template v-else-if="processRemainingCount > 0">
-									{{ t('{n} remaining to complete', { n: processRemainingCount }) }}
-								</template>
-								<template v-else>
-									{{ t('Readiness checklist') }}
-								</template>
-							</div>
-						</div>
-					</div>
-
-					<div class="kpi-connector" :class="{ 'kpi-connector--active': processStatus === 'complete' }"></div>
-
-					<!-- 3. Process Completion Date -->
-					<div class="kpi-card kpi-card--completion" :class="{ 'kpi-card--complete': processStatus === 'complete' }">
-						<div class="kpi-card__step">3</div>
-						<div class="kpi-card__icon" :class="processStatus === 'complete' ? 'kpi-card__icon--success' : 'kpi-card__icon--calendar'">
-							<CheckboxMarkedCircleOutline v-if="processStatus === 'complete'" :size="18" />
-							<Calendar v-else :size="18" />
-						</div>
-						<div class="kpi-card__content">
-							<div class="kpi-card__label">{{ t('PROCESS COMPLETION DATE') }}</div>
-							<div class="kpi-card__value">{{ formatDisplayDate(processCompletedDate) || t('Pending') }}</div>
-							<div class="kpi-card__subtext">
-								{{ processStatus === 'complete' ? t('All required steps done') : t('Awaiting completion') }}
-							</div>
-						</div>
-					</div>
-
-					<div class="kpi-connector" :class="{ 'kpi-connector--active': !!kpis.actualHandoverDate }"></div>
-
-					<!-- 4. Handover: after the process steps, before the start -->
-					<div class="kpi-card kpi-card--handover" :class="{ 'kpi-card--complete': !!kpis.actualHandoverDate && !handoverWarnings.length }">
-						<div class="kpi-card__step" :class="{ 'kpi-card__step--success': !!kpis.actualHandoverDate && !handoverWarnings.length }">
-							4
-						</div>
-						<div class="kpi-card__icon" :class="handoverIconClass">
-							<AlertCircleOutline v-if="handoverWarnings.length" :size="18" />
-							<HandshakeOutline v-else :size="18" />
-						</div>
-						<div class="kpi-card__content">
-							<div class="kpi-card__label">{{ t('Handover') }}</div>
-
-							<div class="start-date-inline-right start-date-inline-right--start">
-								<!-- Hidden native date picker triggered directly by click -->
-								<input
-									ref="handoverDatePicker"
-									type="date"
-									class="kpi-native-date-hidden"
-									:value="isoDateOnly(kpis.actualHandoverDate)"
-									:min="dateBounds.handover.min"
-									:max="dateBounds.handover.max"
-									:disabled="!canEdit || saving"
-									:aria-label="t('Select handover date')"
-									@change="onHandoverDateChange" />
-
-								<div v-if="kpis.actualHandoverDate" class="desired-date-row">
-									<span
-										class="kpi-card__value"
-										:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
-										:title="canEdit ? t('Click to change handover date') : ''"
-										@click="openHandoverCalendar">
-										{{ formatDisplayDate(kpis.actualHandoverDate) }}
-									</span>
-									<NcButton
-										v-if="canEdit"
-										type="tertiary"
-										size="small"
-										class="kpi-card__mini-btn"
-										:title="t('Change handover date')"
-										:disabled="saving"
-										@click="openHandoverCalendar">
-										<template #icon>
-											<Pencil :size="11" />
-										</template>
-									</NcButton>
-									<NcButton
-										v-if="canEdit"
-										type="tertiary"
-										size="small"
-										class="kpi-card__mini-btn kpi-card__mini-btn--clear"
-										:title="t('Clear handover date')"
-										:disabled="saving"
-										@click.stop="clearHandoverDate">
-										<template #icon>
-											<Close :size="11" />
-										</template>
-									</NcButton>
-								</div>
-								<div v-else class="desired-date-row desired-date-row--empty">
-									<span
-										class="kpi-card__placeholder"
-										:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
-										:title="canEdit ? t('Click to set handover date') : ''"
-										@click="openHandoverCalendar">
-										{{ t('Not set') }}
-									</span>
-									<NcButton
-										v-if="canEdit"
-										type="tertiary"
-										size="small"
-										class="set-date-btn"
-										:title="t('Set handover date')"
-										:disabled="saving"
-										@click="openHandoverCalendar">
-										<template #icon>
-											<Plus :size="12" />
-										</template>
-										{{ t('Set') }}
-									</NcButton>
-								</div>
-							</div>
-
-							<NcButton
-								v-if="canHandOver"
-								type="secondary"
-								size="small"
-								class="kpi-card__handover-btn"
-								:title="t('Hand the project to the people who carry it out')"
-								:disabled="saving"
-								@click="$emit('open-handover')">
-								{{ t('Hand over…') }}
-							</NcButton>
-
-							<div v-if="refusalFor('handover')" class="kpi-card__subtext kpi-card__subtext--error" role="alert">
-								{{ refusalFor('handover') }}
-							</div>
-							<div v-if="handoverWarnings.length" class="kpi-card__subtext kpi-card__subtext--warning" role="status">
-								{{ handoverWarnings.join(' · ') }}
-							</div>
-							<div v-else-if="!refusalFor('handover')" class="kpi-card__subtext">
-								{{ kpis.actualHandoverDate ? t('Handed to the execution team') : t('After the process steps') }}
-							</div>
-						</div>
-					</div>
-				</div>
-			</section>
-
-			<!-- Phase Link Connector (hidden on stacked layouts) -->
-			<div
-				class="kpi-connector kpi-connector--group-link"
-				:class="{ 'kpi-connector--active': processStatus === 'complete' }"></div>
-
-			<!-- Phase 2: Preparation & Execution Group -->
-			<section class="kpi-phase kpi-phase--execution">
-				<div class="kpi-phase__label">{{ t('Execution') }}</div>
-				<div class="kpi-group kpi-group--execution">
-					<!-- 5. Preparation Time & Calculated Duration -->
-					<div class="kpi-card kpi-card--prep">
-						<div class="kpi-card__step">5</div>
-						<div class="kpi-card__icon kpi-card__icon--clock">
-							<CalendarEdit :size="18" />
-						</div>
-						<div class="kpi-card__content">
-							<div class="kpi-card__label">{{ t('REQUIRED PREPARATION TIME') }}</div>
-
-							<div class="prep-input-row">
-								<div class="prep-input-wrap">
-									<input
-										id="prep-weeks-kpi-input"
-										v-model.number="localPrepWeeks"
-										type="number"
-										min="0"
-										max="104"
-										class="prep-number-field"
-										:disabled="!canEdit || saving"
-										@keydown.enter.prevent="savePrepWeeks"
-										@keydown.esc.prevent="resetPrepWeeks" />
-									<label for="prep-weeks-kpi-input" class="prep-unit-suffix">{{ t('Weeks') }}</label>
-								</div>
-
-								<transition name="fade">
-									<NcButton
-										v-if="canEdit && isPrepWeeksDirty"
-										type="primary"
-										size="small"
-										class="prep-save-btn"
-										:title="t('Save preparation weeks')"
-										:disabled="saving || localPrepWeeks === null || localPrepWeeks < 0"
-										@click="savePrepWeeks">
-										{{ saving ? t('...') : t('Save') }}
-									</NcButton>
-								</transition>
-							</div>
-
+				<section :key="phase.key" class="kpi-phase" :class="'kpi-phase--' + phase.key">
+					<div class="kpi-phase__label">{{ phase.label }}</div>
+					<div class="kpi-group" :class="'kpi-group--' + phase.key">
+						<template v-for="(step, i) in phase.steps">
 							<div
-								class="kpi-card__subtext kpi-card__subtext--breakdown"
-								:title="t('Minimum Duration: {min}w (Initiation: {init}w + Prep: {prep}w)', durationVars)">
-								{{ minDurationParts[0] }}<strong>{{ kpis.minimumDurationWeeks ?? 0 }}</strong>{{ minDurationParts[1] }}
-							</div>
-						</div>
-					</div>
+								v-if="i > 0"
+								:key="'connector-' + step"
+								class="kpi-connector"
+								:class="connectorClass(step)"></div>
 
-					<div class="kpi-connector"></div>
-
-					<!-- 6. Minimum Start Date -->
-					<div class="kpi-card">
-						<div class="kpi-card__step">6</div>
-						<div class="kpi-card__icon kpi-card__icon--diamond">
-							<RhombusMedium :size="18" />
-						</div>
-						<div class="kpi-card__content">
-							<div class="kpi-card__label">{{ t('MINIMUM START DATE') }}</div>
-							<div class="kpi-card__value">{{ formatDisplayDate(kpis.minimumStartDate) || '—' }}</div>
-							<div class="kpi-card__subtext">{{ t('Earliest execution') }}</div>
-						</div>
-					</div>
-
-					<div class="kpi-connector kpi-connector--dashed"></div>
-
-					<!-- 7. Start Dates (Interactive Direct Calendar Picker) -->
-					<div class="kpi-card kpi-card--desired">
-						<div class="kpi-card__step">7</div>
-						<div class="kpi-card__icon kpi-card__icon--play">
-							<Play :size="18" />
-						</div>
-						<div class="kpi-card__content">
-							<div class="kpi-card__header-line">
-								<span class="kpi-card__label">{{ t('START DATES') }}</span>
+							<!-- 1. Request Date -->
+							<div v-if="step === 1" :key="'card-' + step" class="kpi-card">
+								<div class="kpi-card__step">1</div>
+								<div class="kpi-card__icon kpi-card__icon--calendar">
+									<Calendar :size="18" />
+								</div>
+								<div class="kpi-card__content">
+									<div class="kpi-card__label">{{ t('Request date') }}</div>
+									<div class="kpi-card__value">{{ formatDisplayDate(kpis.requestDate) || '—' }}</div>
+									<div class="kpi-card__subtext">{{ t('Project kickoff') }}</div>
+								</div>
 							</div>
 
-							<div class="start-date-rows">
-								<!-- Desired Start Date Sub-row -->
-								<div class="start-date-inline-row">
-									<div class="start-date-inline-left">
-										<span class="subrow-title">{{ t('DESIRED') }}</span>
+							<!-- 2. Process Steps Completion -->
+							<div
+								v-else-if="step === 2"
+								:key="'card-' + step"
+								class="kpi-card kpi-card--process"
+								:class="{ 'kpi-card--complete': processStatus === 'complete' }">
+								<div class="kpi-card__step">2</div>
+								<div class="kpi-card__icon" :class="processIconClass">
+									<CheckboxMarkedCircleOutline v-if="processStatus === 'complete'" :size="18" />
+									<ClockOutline v-else-if="processStatus === 'incomplete'" :size="18" />
+									<AlertCircleOutline v-else :size="18" />
+								</div>
+								<div class="kpi-card__content">
+									<div class="kpi-card__header-line">
+										<span class="kpi-card__label">{{ t('Process steps') }}</span>
+										<span class="kpi-process-pill" :class="processPillClass">
+											{{ processStatusLabel }}
+										</span>
 									</div>
 
-									<div class="start-date-inline-right">
+									<div class="process-metrics-row">
+										<div class="process-counter-badge" :class="processBadgeClass">
+											<span class="process-counter-count">{{ processDoneCount }}</span>
+											<span class="process-counter-divider">/</span>
+											<span class="process-counter-total">{{ processTotalRequired }}</span>
+											<span class="process-counter-suffix">{{ t('done') }}</span>
+										</div>
+										<span
+											v-if="hasMissingTitles"
+											class="process-missing-chip"
+											:title="t('Missing required checklist cards:\n• {titles}', { titles: missingTitlesList.join('\n• ') })">
+											{{ t('Missing {n}', { n: missingTitlesList.length }) }}
+										</span>
+									</div>
+
+									<div class="kpi-card__subtext process-subtext" :title="processSubtextTitle">
+										<template v-if="processStatus === 'complete'">
+											{{ t('All steps complete') }}
+										</template>
+										<template v-else-if="coordinationDurationText">
+											{{ t('{duration} pending', { duration: coordinationDurationText }) }}
+										</template>
+										<template v-else-if="processRemainingCount > 0">
+											{{ t('{n} remaining to complete', { n: processRemainingCount }) }}
+										</template>
+										<template v-else>
+											{{ t('Readiness checklist') }}
+										</template>
+									</div>
+								</div>
+							</div>
+
+							<!-- 3. Process Completion Date -->
+							<div
+								v-else-if="step === 3"
+								:key="'card-' + step"
+								class="kpi-card kpi-card--completion"
+								:class="{ 'kpi-card--complete': processStatus === 'complete' }">
+								<div class="kpi-card__step">3</div>
+								<div class="kpi-card__icon" :class="processStatus === 'complete' ? 'kpi-card__icon--success' : 'kpi-card__icon--calendar'">
+									<CheckboxMarkedCircleOutline v-if="processStatus === 'complete'" :size="18" />
+									<Calendar v-else :size="18" />
+								</div>
+								<div class="kpi-card__content">
+									<div class="kpi-card__label">{{ t('PROCESS COMPLETION DATE') }}</div>
+									<div class="kpi-card__value">{{ formatDisplayDate(processCompletedDate) || t('Pending') }}</div>
+									<div class="kpi-card__subtext">
+										{{ processStatus === 'complete' ? t('All required steps done') : t('Awaiting completion') }}
+									</div>
+								</div>
+							</div>
+
+							<!-- 4. Handover: after the process steps, before the start -->
+							<div
+								v-else-if="step === 4"
+								:key="'card-' + step"
+								class="kpi-card kpi-card--handover"
+								:class="{ 'kpi-card--complete': !!kpis.actualHandoverDate && !handoverWarnings.length }">
+								<div class="kpi-card__step" :class="{ 'kpi-card__step--success': !!kpis.actualHandoverDate && !handoverWarnings.length }">
+									4
+								</div>
+								<div class="kpi-card__icon" :class="handoverIconClass">
+									<AlertCircleOutline v-if="handoverWarnings.length" :size="18" />
+									<HandshakeOutline v-else :size="18" />
+								</div>
+								<div class="kpi-card__content">
+									<div class="kpi-card__label">{{ t('Handover') }}</div>
+
+									<div class="start-date-inline-right start-date-inline-right--start">
 										<!-- Hidden native date picker triggered directly by click -->
 										<input
-											ref="desiredDatePicker"
+											ref="handoverDatePicker"
 											type="date"
 											class="kpi-native-date-hidden"
-											:value="isoDateOnly(kpis.desiredStartDate)"
-											:min="dateBounds.desiredStart.min"
-											:max="dateBounds.desiredStart.max"
+											:value="isoDateOnly(kpis.actualHandoverDate)"
+											:min="dateBounds.handover.min"
+											:max="dateBounds.handover.max"
 											:disabled="!canEdit || saving"
-											:aria-label="t('Select desired start date')"
-											@change="onDesiredDateChange" />
+											:aria-label="t('Select handover date')"
+											@change="onHandoverDateChange" />
 
-										<div v-if="kpis.desiredStartDate" class="desired-date-row">
+										<div v-if="kpis.actualHandoverDate" class="desired-date-row">
 											<span
-												class="kpi-card__value kpi-card__value--compact"
+												class="kpi-card__value"
 												:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
-												:title="canEdit ? t('Click to change desired start date') : ''"
-												@click="openDesiredCalendar">
-												{{ formatDisplayDate(kpis.desiredStartDate) }}
+												:title="canEdit ? t('Click to change handover date') : ''"
+												@click="openHandoverCalendar">
+												{{ formatDisplayDate(kpis.actualHandoverDate) }}
 											</span>
 											<NcButton
 												v-if="canEdit"
 												type="tertiary"
 												size="small"
 												class="kpi-card__mini-btn"
-												:title="t('Change desired start date')"
+												:title="t('Change handover date')"
 												:disabled="saving"
-												@click="openDesiredCalendar">
+												@click="openHandoverCalendar">
 												<template #icon>
 													<Pencil :size="11" />
 												</template>
@@ -342,27 +202,20 @@
 												type="tertiary"
 												size="small"
 												class="kpi-card__mini-btn kpi-card__mini-btn--clear"
-												:title="t('Clear desired start date')"
+												:title="t('Clear handover date')"
 												:disabled="saving"
-												@click.stop="clearDesiredDate">
+												@click.stop="clearHandoverDate">
 												<template #icon>
 													<Close :size="11" />
 												</template>
 											</NcButton>
-											<span
-												v-if="floatBadgeText"
-												class="kpi-card__float-chip"
-												:class="floatChipClass"
-												:title="floatTooltip">
-												{{ floatBadgeText }}
-											</span>
 										</div>
 										<div v-else class="desired-date-row desired-date-row--empty">
 											<span
 												class="kpi-card__placeholder"
 												:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
-												:title="canEdit ? t('Click to set desired start date') : ''"
-												@click="openDesiredCalendar">
+												:title="canEdit ? t('Click to set handover date') : ''"
+												@click="openHandoverCalendar">
 												{{ t('Not set') }}
 											</span>
 											<NcButton
@@ -370,9 +223,9 @@
 												type="tertiary"
 												size="small"
 												class="set-date-btn"
-												:title="t('Set desired start date')"
+												:title="t('Set handover date')"
 												:disabled="saving"
-												@click="openDesiredCalendar">
+												@click="openHandoverCalendar">
 												<template #icon>
 													<Plus :size="12" />
 												</template>
@@ -380,43 +233,320 @@
 											</NcButton>
 										</div>
 									</div>
-								</div>
 
-								<!-- Actual Start Date Sub-row -->
-								<div class="start-date-inline-row">
-									<div class="start-date-inline-left">
-										<span class="subrow-title">{{ t('ACTUAL') }}</span>
+									<NcButton
+										v-if="canHandOver"
+										type="secondary"
+										size="small"
+										class="kpi-card__handover-btn"
+										:title="t('Hand the project to the people who carry it out')"
+										:disabled="saving"
+										@click="$emit('open-handover')">
+										{{ t('Hand over…') }}
+									</NcButton>
+
+									<div v-if="refusalFor('handover')" class="kpi-card__subtext kpi-card__subtext--error" role="alert">
+										{{ refusalFor('handover') }}
+									</div>
+									<div v-if="handoverWarnings.length" class="kpi-card__subtext kpi-card__subtext--warning" role="status">
+										{{ handoverWarnings.join(' · ') }}
+									</div>
+									<div v-else-if="!refusalFor('handover')" class="kpi-card__subtext">
+										{{ kpis.actualHandoverDate ? t('Handed to the execution team') : t('After the process steps') }}
+									</div>
+								</div>
+							</div>
+
+							<!-- 5. Preparation Time & Calculated Duration -->
+							<div v-else-if="step === 5" :key="'card-' + step" class="kpi-card kpi-card--prep">
+								<div class="kpi-card__step">5</div>
+								<div class="kpi-card__icon kpi-card__icon--clock">
+									<CalendarEdit :size="18" />
+								</div>
+								<div class="kpi-card__content">
+									<div class="kpi-card__label">{{ t('REQUIRED PREPARATION TIME') }}</div>
+
+									<div class="prep-input-row">
+										<div class="prep-input-wrap">
+											<input
+												id="prep-weeks-kpi-input"
+												v-model.number="localPrepWeeks"
+												type="number"
+												min="0"
+												max="104"
+												class="prep-number-field"
+												:disabled="!canEdit || saving"
+												@keydown.enter.prevent="savePrepWeeks"
+												@keydown.esc.prevent="resetPrepWeeks" />
+											<label for="prep-weeks-kpi-input" class="prep-unit-suffix">{{ t('Weeks') }}</label>
+										</div>
+
+										<transition name="fade">
+											<NcButton
+												v-if="canEdit && isPrepWeeksDirty"
+												type="primary"
+												size="small"
+												class="prep-save-btn"
+												:title="t('Save preparation weeks')"
+												:disabled="saving || localPrepWeeks === null || localPrepWeeks < 0"
+												@click="savePrepWeeks">
+												{{ saving ? t('...') : t('Save') }}
+											</NcButton>
+										</transition>
 									</div>
 
-									<div class="start-date-inline-right">
+									<div
+										class="kpi-card__subtext kpi-card__subtext--breakdown"
+										:title="t('Minimum Duration: {min}w (Initiation: {init}w + Prep: {prep}w)', durationVars)">
+										{{ minDurationParts[0] }}<strong>{{ kpis.minimumDurationWeeks ?? 0 }}</strong>{{ minDurationParts[1] }}
+									</div>
+								</div>
+							</div>
+
+							<!-- 6. Minimum Start Date -->
+							<div v-else-if="step === 6" :key="'card-' + step" class="kpi-card">
+								<div class="kpi-card__step">6</div>
+								<div class="kpi-card__icon kpi-card__icon--diamond">
+									<RhombusMedium :size="18" />
+								</div>
+								<div class="kpi-card__content">
+									<div class="kpi-card__label">{{ t('MINIMUM START DATE') }}</div>
+									<div class="kpi-card__value">{{ formatDisplayDate(kpis.minimumStartDate) || '—' }}</div>
+									<div class="kpi-card__subtext">{{ t('Earliest execution') }}</div>
+								</div>
+							</div>
+
+							<!-- 7. Start Dates (Interactive Direct Calendar Picker) -->
+							<div v-else-if="step === 7" :key="'card-' + step" class="kpi-card kpi-card--desired">
+								<div class="kpi-card__step">7</div>
+								<div class="kpi-card__icon kpi-card__icon--play">
+									<Play :size="18" />
+								</div>
+								<div class="kpi-card__content">
+									<div class="kpi-card__header-line">
+										<span class="kpi-card__label">{{ t('START DATES') }}</span>
+									</div>
+
+									<div class="start-date-rows">
+										<!-- Desired Start Date Sub-row -->
+										<div class="start-date-inline-row">
+											<div class="start-date-inline-left">
+												<span class="subrow-title">{{ t('DESIRED') }}</span>
+											</div>
+
+											<div class="start-date-inline-right">
+												<!-- Hidden native date picker triggered directly by click -->
+												<input
+													ref="desiredDatePicker"
+													type="date"
+													class="kpi-native-date-hidden"
+													:value="isoDateOnly(kpis.desiredStartDate)"
+													:min="dateBounds.desiredStart.min"
+													:max="dateBounds.desiredStart.max"
+													:disabled="!canEdit || saving"
+													:aria-label="t('Select desired start date')"
+													@change="onDesiredDateChange" />
+
+												<div v-if="kpis.desiredStartDate" class="desired-date-row">
+													<span
+														class="kpi-card__value kpi-card__value--compact"
+														:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
+														:title="canEdit ? t('Click to change desired start date') : ''"
+														@click="openDesiredCalendar">
+														{{ formatDisplayDate(kpis.desiredStartDate) }}
+													</span>
+													<NcButton
+														v-if="canEdit"
+														type="tertiary"
+														size="small"
+														class="kpi-card__mini-btn"
+														:title="t('Change desired start date')"
+														:disabled="saving"
+														@click="openDesiredCalendar">
+														<template #icon>
+															<Pencil :size="11" />
+														</template>
+													</NcButton>
+													<NcButton
+														v-if="canEdit"
+														type="tertiary"
+														size="small"
+														class="kpi-card__mini-btn kpi-card__mini-btn--clear"
+														:title="t('Clear desired start date')"
+														:disabled="saving"
+														@click.stop="clearDesiredDate">
+														<template #icon>
+															<Close :size="11" />
+														</template>
+													</NcButton>
+													<span
+														v-if="floatBadgeText"
+														class="kpi-card__float-chip"
+														:class="floatChipClass"
+														:title="floatTooltip">
+														{{ floatBadgeText }}
+													</span>
+												</div>
+												<div v-else class="desired-date-row desired-date-row--empty">
+													<span
+														class="kpi-card__placeholder"
+														:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
+														:title="canEdit ? t('Click to set desired start date') : ''"
+														@click="openDesiredCalendar">
+														{{ t('Not set') }}
+													</span>
+													<NcButton
+														v-if="canEdit"
+														type="tertiary"
+														size="small"
+														class="set-date-btn"
+														:title="t('Set desired start date')"
+														:disabled="saving"
+														@click="openDesiredCalendar">
+														<template #icon>
+															<Plus :size="12" />
+														</template>
+														{{ t('Set') }}
+													</NcButton>
+												</div>
+											</div>
+										</div>
+
+										<!-- Actual Start Date Sub-row -->
+										<div class="start-date-inline-row">
+											<div class="start-date-inline-left">
+												<span class="subrow-title">{{ t('ACTUAL') }}</span>
+											</div>
+
+											<div class="start-date-inline-right">
+												<!-- Hidden native date picker triggered directly by click -->
+												<input
+													ref="actualDatePicker"
+													type="date"
+													class="kpi-native-date-hidden"
+													:value="isoDateOnly(kpis.actualStartDate)"
+													:min="dateBounds.actualStart.min"
+													:max="dateBounds.actualStart.max"
+													:disabled="!canEdit || saving"
+													:aria-label="t('Select actual start date')"
+													@change="onActualDateChange" />
+
+												<div v-if="kpis.actualStartDate" class="desired-date-row">
+													<span
+														class="kpi-card__value kpi-card__value--compact"
+														:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
+														:title="canEdit ? t('Click to change actual start date') : ''"
+														@click="openActualCalendar">
+														{{ formatDisplayDate(kpis.actualStartDate) }}
+													</span>
+													<NcButton
+														v-if="canEdit"
+														type="tertiary"
+														size="small"
+														class="kpi-card__mini-btn"
+														:title="t('Change actual start date')"
+														:disabled="saving"
+														@click="openActualCalendar">
+														<template #icon>
+															<Pencil :size="11" />
+														</template>
+													</NcButton>
+													<NcButton
+														v-if="canEdit"
+														type="tertiary"
+														size="small"
+														class="kpi-card__mini-btn kpi-card__mini-btn--clear"
+														:title="dateBounds.canClearStart ? t('Clear actual start date') : t('Clear the end date first')"
+														:disabled="saving || !dateBounds.canClearStart"
+														@click.stop="clearActualDate">
+														<template #icon>
+															<Close :size="11" />
+														</template>
+													</NcButton>
+												</div>
+												<div v-else class="desired-date-row desired-date-row--empty">
+													<span
+														class="kpi-card__placeholder"
+														:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
+														:title="canEdit ? t('Click to set actual start date') : ''"
+														@click="openActualCalendar">
+														{{ t('Not set') }}
+													</span>
+													<NcButton
+														v-if="canEdit"
+														type="tertiary"
+														size="small"
+														class="set-date-btn"
+														:title="t('Set actual start date')"
+														:disabled="saving"
+														@click="openActualCalendar">
+														<template #icon>
+															<Plus :size="12" />
+														</template>
+														{{ t('Set') }}
+													</NcButton>
+												</div>
+											</div>
+										</div>
+									</div>
+
+									<div v-for="message in startRefusals"
+										:key="'r' + message"
+										class="kpi-card__subtext kpi-card__subtext--error"
+										role="alert">
+										{{ message }}
+									</div>
+									<div v-if="startWarnings.length" class="kpi-card__subtext kpi-card__subtext--warning" role="status">
+										{{ startWarnings.join(' · ') }}
+									</div>
+								</div>
+							</div>
+
+							<!-- 8. End Date: the last day on site -->
+							<div
+								v-else-if="step === 8"
+								:key="'card-' + step"
+								class="kpi-card kpi-card--end"
+								:class="{ 'kpi-card--complete': !!kpis.actualEndDate }">
+								<div class="kpi-card__step" :class="{ 'kpi-card__step--success': !!kpis.actualEndDate }">
+									8
+								</div>
+								<div class="kpi-card__icon" :class="kpis.actualEndDate ? 'kpi-card__icon--success' : 'kpi-card__icon--muted'">
+									<FlagCheckered :size="18" />
+								</div>
+								<div class="kpi-card__content">
+									<div class="kpi-card__label">{{ timelineOrder ? t('Work on site') : t('End date') }}</div>
+
+									<span v-if="timelineOrder" class="subrow-title kpi-card__end-title">{{ t('End date') }}</span>
+									<div class="start-date-inline-right start-date-inline-right--start">
 										<!-- Hidden native date picker triggered directly by click -->
 										<input
-											ref="actualDatePicker"
+											ref="endDatePicker"
 											type="date"
 											class="kpi-native-date-hidden"
-											:value="isoDateOnly(kpis.actualStartDate)"
-											:min="dateBounds.actualStart.min"
-											:max="dateBounds.actualStart.max"
+											:value="isoDateOnly(kpis.actualEndDate)"
+											:min="dateBounds.end.min"
+											:max="dateBounds.end.max"
 											:disabled="!canEdit || saving"
-											:aria-label="t('Select actual start date')"
-											@change="onActualDateChange" />
+											:aria-label="t('Select end date')"
+											@change="onEndDateChange" />
 
-										<div v-if="kpis.actualStartDate" class="desired-date-row">
+										<div v-if="kpis.actualEndDate" class="desired-date-row">
 											<span
-												class="kpi-card__value kpi-card__value--compact"
+												class="kpi-card__value"
 												:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
-												:title="canEdit ? t('Click to change actual start date') : ''"
-												@click="openActualCalendar">
-												{{ formatDisplayDate(kpis.actualStartDate) }}
+												:title="canEdit ? t('Click to change end date') : ''"
+												@click="openEndCalendar">
+												{{ formatDisplayDate(kpis.actualEndDate) }}
 											</span>
 											<NcButton
 												v-if="canEdit"
 												type="tertiary"
 												size="small"
 												class="kpi-card__mini-btn"
-												:title="t('Change actual start date')"
+												:title="t('Change end date')"
 												:disabled="saving"
-												@click="openActualCalendar">
+												@click="openEndCalendar">
 												<template #icon>
 													<Pencil :size="11" />
 												</template>
@@ -426,9 +556,9 @@
 												type="tertiary"
 												size="small"
 												class="kpi-card__mini-btn kpi-card__mini-btn--clear"
-												:title="dateBounds.canClearStart ? t('Clear actual start date') : t('Clear the end date first')"
-												:disabled="saving || !dateBounds.canClearStart"
-												@click.stop="clearActualDate">
+												:title="t('Clear end date')"
+												:disabled="saving"
+												@click.stop="clearEndDate">
 												<template #icon>
 													<Close :size="11" />
 												</template>
@@ -438,18 +568,18 @@
 											<span
 												class="kpi-card__placeholder"
 												:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
-												:title="canEdit ? t('Click to set actual start date') : ''"
-												@click="openActualCalendar">
-												{{ t('Not set') }}
+												:title="canEdit ? (dateBounds.canSetEnd ? t('Click to set end date') : t('Set the actual start first')) : ''"
+												@click="openEndCalendar">
+												{{ kpis.plannedEndDate ? t('Planned {date}', { date: formatDisplayDate(kpis.plannedEndDate) }) : t('Not set') }}
 											</span>
 											<NcButton
 												v-if="canEdit"
 												type="tertiary"
 												size="small"
 												class="set-date-btn"
-												:title="t('Set actual start date')"
-												:disabled="saving"
-												@click="openActualCalendar">
+												:title="dateBounds.canSetEnd ? t('Set end date') : t('Set the actual start first')"
+												:disabled="saving || !dateBounds.canSetEnd"
+												@click="openEndCalendar">
 												<template #icon>
 													<Plus :size="12" />
 												</template>
@@ -457,153 +587,50 @@
 											</NcButton>
 										</div>
 									</div>
+
+									<div v-if="refusalFor('end')" class="kpi-card__subtext kpi-card__subtext--error" role="alert">
+										{{ refusalFor('end') }}
+									</div>
+
+									<div class="prep-input-row">
+										<div class="prep-input-wrap" :title="t('Weeks the team works on site, from the actual start to the end')">
+											<input
+												id="execution-weeks-kpi-input"
+												v-model.number="localExecutionWeeks"
+												type="number"
+												min="0"
+												max="520"
+												placeholder="–"
+												class="prep-number-field"
+												:disabled="!canEdit || saving"
+												@keydown.enter.prevent="saveExecutionWeeks"
+												@keydown.esc.prevent="resetExecutionWeeks" />
+											<label for="execution-weeks-kpi-input" class="prep-unit-suffix">{{ t('Weeks on site') }}</label>
+										</div>
+
+										<transition name="fade">
+											<NcButton
+												v-if="canEdit && isExecutionWeeksDirty"
+												type="primary"
+												size="small"
+												class="prep-save-btn"
+												:title="t('Save execution weeks')"
+												:disabled="saving || (localExecutionWeeks !== '' && localExecutionWeeks < 0)"
+												@click="saveExecutionWeeks">
+												{{ saving ? t('...') : t('Save') }}
+											</NcButton>
+										</transition>
+									</div>
+
+									<div class="kpi-card__subtext" :title="endSubtext">
+										{{ endSubtext }}
+									</div>
 								</div>
 							</div>
-
-							<div v-for="message in startRefusals"
-								:key="'r' + message"
-								class="kpi-card__subtext kpi-card__subtext--error"
-								role="alert">
-								{{ message }}
-							</div>
-							<div v-if="startWarnings.length" class="kpi-card__subtext kpi-card__subtext--warning" role="status">
-								{{ startWarnings.join(' · ') }}
-							</div>
-						</div>
+						</template>
 					</div>
-				</div>
-			</section>
-
-			<div
-				class="kpi-connector kpi-connector--group-link"
-				:class="{ 'kpi-connector--active': !!kpis.actualEndDate }"></div>
-
-			<!-- Phase 3: Delivery -->
-			<section class="kpi-phase kpi-phase--delivery">
-				<div class="kpi-phase__label">{{ t('Delivery') }}</div>
-				<div class="kpi-group kpi-group--delivery">
-					<!-- 8. End Date: the last day on site -->
-					<div class="kpi-card kpi-card--end" :class="{ 'kpi-card--complete': !!kpis.actualEndDate }">
-						<div class="kpi-card__step" :class="{ 'kpi-card__step--success': !!kpis.actualEndDate }">
-							8
-						</div>
-						<div class="kpi-card__icon" :class="kpis.actualEndDate ? 'kpi-card__icon--success' : 'kpi-card__icon--muted'">
-							<FlagCheckered :size="18" />
-						</div>
-						<div class="kpi-card__content">
-							<div class="kpi-card__label">{{ t('End date') }}</div>
-
-							<div class="start-date-inline-right start-date-inline-right--start">
-								<!-- Hidden native date picker triggered directly by click -->
-								<input
-									ref="endDatePicker"
-									type="date"
-									class="kpi-native-date-hidden"
-									:value="isoDateOnly(kpis.actualEndDate)"
-									:min="dateBounds.end.min"
-									:max="dateBounds.end.max"
-									:disabled="!canEdit || saving"
-									:aria-label="t('Select end date')"
-									@change="onEndDateChange" />
-
-								<div v-if="kpis.actualEndDate" class="desired-date-row">
-									<span
-										class="kpi-card__value"
-										:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
-										:title="canEdit ? t('Click to change end date') : ''"
-										@click="openEndCalendar">
-										{{ formatDisplayDate(kpis.actualEndDate) }}
-									</span>
-									<NcButton
-										v-if="canEdit"
-										type="tertiary"
-										size="small"
-										class="kpi-card__mini-btn"
-										:title="t('Change end date')"
-										:disabled="saving"
-										@click="openEndCalendar">
-										<template #icon>
-											<Pencil :size="11" />
-										</template>
-									</NcButton>
-									<NcButton
-										v-if="canEdit"
-										type="tertiary"
-										size="small"
-										class="kpi-card__mini-btn kpi-card__mini-btn--clear"
-										:title="t('Clear end date')"
-										:disabled="saving"
-										@click.stop="clearEndDate">
-										<template #icon>
-											<Close :size="11" />
-										</template>
-									</NcButton>
-								</div>
-								<div v-else class="desired-date-row desired-date-row--empty">
-									<span
-										class="kpi-card__placeholder"
-										:class="{ 'kpi-card__value--clickable': canEdit && !saving }"
-										:title="canEdit ? (dateBounds.canSetEnd ? t('Click to set end date') : t('Set the actual start first')) : ''"
-										@click="openEndCalendar">
-										{{ kpis.plannedEndDate ? t('Planned {date}', { date: formatDisplayDate(kpis.plannedEndDate) }) : t('Not set') }}
-									</span>
-									<NcButton
-										v-if="canEdit"
-										type="tertiary"
-										size="small"
-										class="set-date-btn"
-										:title="dateBounds.canSetEnd ? t('Set end date') : t('Set the actual start first')"
-										:disabled="saving || !dateBounds.canSetEnd"
-										@click="openEndCalendar">
-										<template #icon>
-											<Plus :size="12" />
-										</template>
-										{{ t('Set') }}
-									</NcButton>
-								</div>
-							</div>
-
-							<div v-if="refusalFor('end')" class="kpi-card__subtext kpi-card__subtext--error" role="alert">
-								{{ refusalFor('end') }}
-							</div>
-
-							<div class="prep-input-row">
-								<div class="prep-input-wrap" :title="t('Weeks the team works on site, from the actual start to the end')">
-									<input
-										id="execution-weeks-kpi-input"
-										v-model.number="localExecutionWeeks"
-										type="number"
-										min="0"
-										max="520"
-										placeholder="–"
-										class="prep-number-field"
-										:disabled="!canEdit || saving"
-										@keydown.enter.prevent="saveExecutionWeeks"
-										@keydown.esc.prevent="resetExecutionWeeks" />
-									<label for="execution-weeks-kpi-input" class="prep-unit-suffix">{{ t('Weeks on site') }}</label>
-								</div>
-
-								<transition name="fade">
-									<NcButton
-										v-if="canEdit && isExecutionWeeksDirty"
-										type="primary"
-										size="small"
-										class="prep-save-btn"
-										:title="t('Save execution weeks')"
-										:disabled="saving || (localExecutionWeeks !== '' && localExecutionWeeks < 0)"
-										@click="saveExecutionWeeks">
-										{{ saving ? t('...') : t('Save') }}
-									</NcButton>
-								</transition>
-							</div>
-
-							<div class="kpi-card__subtext" :title="endSubtext">
-								{{ endSubtext }}
-							</div>
-						</div>
-					</div>
-				</div>
-			</section>
+				</section>
+			</template>
 		</div>
 	</div>
 </template>
@@ -622,8 +649,25 @@ import CheckboxMarkedCircleOutline from 'vue-material-design-icons/CheckboxMarke
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import FlagCheckered from 'vue-material-design-icons/FlagCheckered.vue'
 import HandshakeOutline from 'vue-material-design-icons/HandshakeOutline.vue'
+import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import { t, n, tc, formatNumber } from '../../../new/l10n.mjs'
 import { dateRefusal, plannedDateBounds } from '../timelineDates.js'
+
+const FOLDED_KEY = 'projectcreatoraio.planningTimelineFolded'
+function readFolded() {
+	try {
+		return window.localStorage.getItem(FOLDED_KEY) === '1'
+	} catch (e) {
+		return false
+	}
+}
+function writeFolded(folded) {
+	try {
+		window.localStorage.setItem(FOLDED_KEY, folded ? '1' : '0')
+	} catch (e) {
+		// Private windows may refuse storage; the bar still folds for this visit.
+	}
+}
 
 export default {
 	name: 'TimelineKpiBar',
@@ -641,6 +685,7 @@ export default {
 		AlertCircleOutline,
 		FlagCheckered,
 		HandshakeOutline,
+		ChevronDown,
 	},
 	props: {
 		kpis: {
@@ -691,6 +736,16 @@ export default {
 			type: Object,
 			default: null,
 		},
+		// The new interface: four phases in the order of the timeline, step 8 is the work on site.
+		timelineOrder: {
+			type: Boolean,
+			default: false,
+		},
+		// The new interface: the title folds the bar to one line; the choice is kept in this browser.
+		foldable: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	data() {
 		return {
@@ -698,6 +753,7 @@ export default {
 			localRefusal: null,
 			localPrepWeeks: Number(this.kpis?.preparationWeeks ?? 0),
 			localExecutionWeeks: this.kpis?.executionWeeks ?? '',
+			foldedState: this.foldable && readFolded(),
 		}
 	},
 	watch: {
@@ -714,6 +770,41 @@ export default {
 		},
 	},
 	computed: {
+		folded() {
+			return this.foldable && this.foldedState
+		},
+		// Each phase with its steps, in the order they are shown.
+		kpiPhases() {
+			const complete = this.processStatus === 'complete'
+			if (this.timelineOrder) {
+				return [
+					{ key: 'initiation', label: t('Initiation'), steps: [1, 2, 3] },
+					{ key: 'handover', label: t('Handover'), steps: [4], linkActive: complete },
+					{ key: 'preparation', label: t('Preparation'), steps: [5, 6], linkActive: !!this.kpis.actualHandoverDate },
+					{ key: 'site', label: t('Work on site'), steps: [7, 8], linkActive: !!this.kpis.actualEndDate },
+				]
+			}
+			return [
+				{ key: 'initiation', label: t('Initiation'), steps: [1, 2, 3, 4] },
+				{ key: 'execution', label: t('Execution'), steps: [5, 6, 7], linkActive: complete },
+				{ key: 'delivery', label: t('Delivery'), steps: [8], linkActive: !!this.kpis.actualEndDate },
+			]
+		},
+		// The folded line: each phase with the date it ends on.
+		foldedSummary() {
+			const kpis = this.kpis || {}
+			const end = this.formatDisplayDate(kpis.actualEndDate)
+				|| (kpis.plannedEndDate ? t('Planned {date}', { date: this.formatDisplayDate(kpis.plannedEndDate) }) : t('Not set'))
+			const values = {
+				initiation: this.formatDisplayDate(this.processCompletedDate) || t('Pending'),
+				handover: this.formatDisplayDate(kpis.actualHandoverDate) || t('Not set'),
+				preparation: this.formatDisplayDate(kpis.minimumStartDate) || '—',
+				execution: this.formatDisplayDate(kpis.minimumStartDate) || '—',
+				site: end,
+				delivery: end,
+			}
+			return this.kpiPhases.map(phase => ({ key: phase.key, label: phase.label, value: values[phase.key] }))
+		},
 		dateBounds() {
 			return plannedDateBounds(this.kpis)
 		},
@@ -920,9 +1011,25 @@ export default {
 		t,
 		n,
 		tc,
+		// The connector drawn before a step, inside its phase.
+		connectorClass(step) {
+			if (step === 2 || step === 3) return { 'kpi-connector--active': this.processStatus === 'complete' }
+			if (step === 4) return { 'kpi-connector--active': !!this.kpis.actualHandoverDate }
+			if (step === 7) return { 'kpi-connector--dashed': true }
+			return {}
+		},
+		// A date input; refs inside the phase loop come as one-item arrays.
+		picker(name) {
+			const ref = this.$refs[name]
+			return Array.isArray(ref) ? ref[0] : ref
+		},
+		toggleFolded() {
+			this.foldedState = !this.foldedState
+			writeFolded(this.foldedState)
+		},
 		openDesiredCalendar() {
 			if (!this.canEdit || this.saving) return
-			const input = this.$refs.desiredDatePicker
+			const input = this.picker('desiredDatePicker')
 			if (!input) return
 			if (typeof input.showPicker === 'function') {
 				try {
@@ -942,13 +1049,14 @@ export default {
 			if (!this.canEdit || this.saving) return
 			this.localRefusal = null
 			this.$emit('save-desired-date', null)
-			if (this.$refs.desiredDatePicker) {
-				this.$refs.desiredDatePicker.value = ''
+			const picker = this.picker('desiredDatePicker')
+			if (picker) {
+				picker.value = ''
 			}
 		},
 		openActualCalendar() {
 			if (!this.canEdit || this.saving) return
-			const input = this.$refs.actualDatePicker
+			const input = this.picker('actualDatePicker')
 			if (!input) return
 			if (typeof input.showPicker === 'function') {
 				try {
@@ -968,13 +1076,14 @@ export default {
 			if (!this.canEdit || this.saving || !this.dateBounds.canClearStart) return
 			this.localRefusal = null
 			this.$emit('save-actual-date', null)
-			if (this.$refs.actualDatePicker) {
-				this.$refs.actualDatePicker.value = ''
+			const picker = this.picker('actualDatePicker')
+			if (picker) {
+				picker.value = ''
 			}
 		},
 		openHandoverCalendar() {
 			if (!this.canEdit || this.saving) return
-			const input = this.$refs.handoverDatePicker
+			const input = this.picker('handoverDatePicker')
 			if (!input) return
 			if (typeof input.showPicker === 'function') {
 				try {
@@ -994,13 +1103,14 @@ export default {
 			if (!this.canEdit || this.saving) return
 			this.localRefusal = null
 			this.$emit('save-handover-date', null)
-			if (this.$refs.handoverDatePicker) {
-				this.$refs.handoverDatePicker.value = ''
+			const picker = this.picker('handoverDatePicker')
+			if (picker) {
+				picker.value = ''
 			}
 		},
 		openEndCalendar() {
 			if (!this.canEdit || this.saving || !this.dateBounds.canSetEnd) return
-			const input = this.$refs.endDatePicker
+			const input = this.picker('endDatePicker')
 			if (!input) return
 			if (typeof input.showPicker === 'function') {
 				try {
@@ -1020,8 +1130,9 @@ export default {
 			if (!this.canEdit || this.saving) return
 			this.localRefusal = null
 			this.$emit('save-end-date', null)
-			if (this.$refs.endDatePicker) {
-				this.$refs.endDatePicker.value = ''
+			const picker = this.picker('endDatePicker')
+			if (picker) {
+				picker.value = ''
 			}
 		},
 		/**
@@ -1169,6 +1280,56 @@ export default {
 .float-pill--danger {
 	background: #dc2626;
 	color: #fff;
+}
+
+/* Fold control and the folded line (only with the foldable prop) */
+.timeline-kpi-bar__fold {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	padding: 2px 6px 2px 0;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	font: inherit;
+	color: inherit;
+	letter-spacing: inherit;
+	cursor: pointer;
+}
+
+.timeline-kpi-bar__chevron {
+	display: inline-flex;
+	color: var(--color-text-maxcontrast);
+	transition: transform 0.15s ease;
+}
+
+.timeline-kpi-bar--folded .timeline-kpi-bar__chevron {
+	transform: rotate(-90deg);
+}
+
+.timeline-kpi-bar__summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	margin: 0;
+	padding-left: 26px;
+	font-size: 12px;
+	color: var(--color-text-maxcontrast);
+}
+
+.timeline-kpi-bar__summary-phase {
+	margin-right: 4px;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.5px;
+	text-transform: uppercase;
+}
+
+.timeline-kpi-bar__summary-item strong {
+	color: var(--color-main-text);
+	font-weight: 600;
 }
 
 /* Cards Row */

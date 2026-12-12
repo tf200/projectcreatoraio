@@ -1,8 +1,9 @@
 /* Presentation only: the timeline's calculations, data, editors and What-If
  * mode stay exactly as they are. The extra root class out-ranks the
  * components' own scoped rules without reaching the legacy project interface.
- * The key dates read like the Overview's Timeline panel: Initiation, Execution
- * and Delivery as three columns of steps.
+ * The key dates read like the Overview's Timeline panel, as columns of steps
+ * in the order of the timeline: Initiation, Handover, Preparation and Work on
+ * site. The title folds the panel to one line.
  */
 .pc-new .pc-planning-theme.timeline-v2 { gap: var(--iz-gap); padding: 0; font-size: var(--iz-fs-md); color: var(--iz-text); }
 
@@ -96,11 +97,42 @@
 .pc-new .pc-planning-theme .prep-save-btn { --default-clickable-area: 32px; flex-shrink: 0; height: 32px !important; min-height: 32px; padding: 0 12px !important; border-radius: var(--iz-radius); }
 .pc-new .pc-planning-theme .prep-save-btn .button-vue__text { font-size: var(--iz-fs-sm); font-weight: 600; }
 /* A narrow panel stacks the three groups. */
+/* The title folds the panel: one line keeps each phase and its key date. */
+.pc-new .pc-planning-theme .timeline-kpi-bar__fold,
+.pc-new .pc-planning-theme .timeline-kpi-bar__fold:focus,
+.pc-new .pc-planning-theme .timeline-kpi-bar__fold:active { padding: 2px 8px 2px 2px; margin: 0 0 0 -2px; border: 0; background: none; box-shadow: none; }
+@media (hover: hover) { .pc-new .pc-planning-theme .timeline-kpi-bar__fold:hover { background: var(--iz-surface-inset); } }
+.pc-new .pc-planning-theme .timeline-kpi-bar__fold:focus-visible { outline: 2px solid var(--iz-accent); outline-offset: 2px; }
+.pc-new .pc-planning-theme .timeline-kpi-bar__chevron { color: var(--iz-text-secondary); }
+.pc-new .pc-planning-theme .timeline-kpi-bar--folded .timeline-kpi-bar__status-row { margin-bottom: 8px; }
+.pc-new .pc-planning-theme .timeline-kpi-bar__summary { padding-left: 28px; font-size: var(--iz-fs-sm); color: var(--iz-text-secondary); }
+.pc-new .pc-planning-theme .timeline-kpi-bar__summary-phase { font-size: var(--iz-fs-micro); letter-spacing: 0.5px; color: var(--iz-text-secondary); }
+.pc-new .pc-planning-theme .timeline-kpi-bar__summary-item strong { color: var(--iz-text); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-new .pc-planning-theme .timeline-kpi-bar__summary-sep { color: var(--iz-border-strong); }
+
+/* Four columns are narrower: notes under a value wrap instead of being cut off. */
+.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .kpi-card__subtext { white-space: normal; }
+
+/* Step 8 is the work on site: first its weeks, then the end date. */
+.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .kpi-card--end .kpi-card__content > * { order: 3; }
+.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .kpi-card--end .kpi-card__content > .kpi-card__label { order: 1; }
+.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .kpi-card--end .kpi-card__content > .prep-input-row { order: 2; margin: 2px 0 6px; }
+
+/* Four columns need room: on a medium panel the phases sit two by two. */
+@container kpi-bar (min-width: 720px) and (max-width: 999px) {
+	.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .timeline-kpi-bar__cards { flex-wrap: wrap; row-gap: var(--iz-gap); }
+	.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .kpi-phase { flex: 1 1 40%; }
+	.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .kpi-phase--preparation { padding-left: 0; border-left: 0; }
+	.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .kpi-phase--preparation,
+	.pc-new .pc-planning-theme .timeline-kpi-bar--timeline .kpi-phase--site { padding-top: var(--iz-gap); border-top: 1px solid var(--iz-border); }
+}
 @container kpi-bar (max-width: 719px) {
 	.pc-new .pc-planning-theme .timeline-kpi-bar__cards { flex-wrap: wrap; row-gap: var(--iz-gap); }
 	.pc-new .pc-planning-theme .kpi-phase,
 	.pc-new .pc-planning-theme .kpi-phase--initiation,
 	.pc-new .pc-planning-theme .kpi-phase--delivery { flex-basis: 100%; padding: 0; border-left: 0; }
+	.pc-new .pc-planning-theme .timeline-kpi-bar__summary { flex-direction: column; align-items: flex-start; gap: 4px; }
+	.pc-new .pc-planning-theme .timeline-kpi-bar__summary-sep { display: none; }
 }
 
 /* The chart's tools */

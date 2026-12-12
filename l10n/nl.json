@@ -2343,7 +2343,10 @@
         "Practice board: drawing and measuring work, nothing is saved.": "Oefenbord: tekenen en meten werkt, er wordt niets opgeslagen.",
         "Whiteboard tour": "Rondleiding van het bord",
         "Stop the whiteboard tour": "Bordrondleiding stoppen",
-        "Practice board": "Oefenbord"
+        "Practice board": "Oefenbord",
+        "Work on site": "Werk op locatie",
+        "Fold the project timeline": "Projecttijdlijn inklappen",
+        "Unfold the project timeline": "Projecttijdlijn uitklappen"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
