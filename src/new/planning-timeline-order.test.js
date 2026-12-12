@@ -91,3 +91,17 @@ test('only the new interface opts in', () => {
 	assert.match(read('./ProjectModule.vue'), /case 'planning': return \{ \.\.\.base, keyDatesTimeline: true,/)
 	assert.doesNotMatch(read('../components/ProjectsHome.vue'), /key-dates-timeline|keyDatesTimeline/)
 })
+
+test('the Overview timeline shows the same phases and steps as Planning', () => {
+	const overview = read('./NewOverview.vue')
+	const groups = [...overview.matchAll(/<section class="pc-timeline-group"[\s\S]*?<h3 id="pc-timeline-\w+">\{\{ t\('([^']+)'\) \}\}[\s\S]*?<\/ol><\/section>/g)]
+	const steps = group => [...group.matchAll(/class="pc-timeline-step"[^>]*>(\d)<\/span>/g)].map(m => Number(m[1]))
+	assert.deepEqual(groups.map(g => [g[1], steps(g[0])]), [
+		['Initiation', [1, 2, 3]],
+		['Handover', [4]],
+		['Preparation', [5, 6]],
+		['Work on site', [7, 8]],
+	])
+	const { instance } = bar({ timelineOrder: true })
+	assert.deepEqual(groups.map(g => [g[1], steps(g[0])]), shape(instance.kpiPhases).map(([, label, list]) => [label, list]))
+})

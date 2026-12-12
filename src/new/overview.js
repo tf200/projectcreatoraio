@@ -166,9 +166,10 @@ export function timelineOf(summary, now = Date.now()) {
  return {
   // Without a desired start there is nothing to be on track against: a risk.
   status: desired ? { tone, label, text } : { tone: 'danger', label: t('No desired start'), text },
-  // Which group the project is in: 0 Initiation until the handover, 1 Execution
-  // until the actual start, 2 Delivery on site, 3 ended.
-  stage: ended ? 3 : actual ? 2 : handover ? 1 : 0,
+  // Which group the project is in, in the order of the timeline: 0 Initiation
+  // until the process steps are done, 1 Handover until it is recorded,
+  // 2 Preparation until the actual start, 3 Work on site, 4 ended.
+  stage: ended ? 4 : actual ? 3 : handover ? 2 : stepsDone ? 1 : 0,
   initiation: { requestDate: s.requestDate || null, done, total, configured, stepsDone, steps: processPill(process.status, done), note: stepsNote, warn: configured && !stepsDone && missing > 0, completedOn: process.date || null, handover, handoverNote, handoverWarn: warnings.length > 0 },
   execution: { preparation, preparationText: weeksText(preparation), duration: t('Min. Duration: {min}w (Initiation: {init}w + Prep: {prep}w)', { min: formatNumber(minimumWeeks), init: formatNumber(Number(s.kpis?.deckTasksWeeks) || 0), prep: formatNumber(preparation) }), minimumStart: s.minimumStartDate || null, desired, actual, float: desired && floatWeeks !== null ? { tone: floatWeeks < 0 ? 'danger' : 'success', text: (floatWeeks > 0 ? '+' : '') + t('{n}w', { n: formatNumber(floatWeeks) }) } : null, desiredNote: desiredWarnings.join(' · '), actualNote: actualWarnings.join(' · ') },
   delivery: { end: ended || planned, planned: !!planned, note: endNote, weeks },

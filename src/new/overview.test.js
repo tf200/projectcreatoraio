@@ -77,24 +77,25 @@ test('the rows carry the Planning tab’s steps: preparation, minimum duration a
  assert.equal(timelineOf({ ...fresh, overallFloatWeeks: 5 }).execution.float, null, 'no chip without a desired start')
  assert.deepEqual(timelineOf({ ...fresh, processCompleted: { status: 'missing_cards', doneCount: 2, totalRequired: 4 } }).initiation.steps, { tone: 'muted', label: 'INITIAL', badge: 'progress' })
 })
-test('the stage follows handover, actual start and end, in that order', () => {
+test('the stage follows the timeline: process steps, handover, actual start and end', () => {
  const steps = { ...fresh, processCompleted: { status: 'complete', date: '2026-09-14', doneCount: 10, totalRequired: 10 }, requiredPreparationWeeks: 3 }
- assert.equal(timelineOf(steps).stage, 0)
+ assert.equal(timelineOf({ ...steps, processCompleted: { status: 'incomplete', doneCount: 9, totalRequired: 10 } }).stage, 0, 'initiation while steps are open')
+ assert.equal(timelineOf(steps).stage, 1, 'the handover once the steps are done')
  assert.match(timelineOf(steps).initiation.note, /^Completed 14 Sept? 2026$/)
  assert.equal(timelineOf(steps).initiation.completedOn, '2026-09-14')
  assert.deepEqual(timelineOf(steps).initiation.steps, { tone: 'success', label: 'READY', badge: 'success' })
  assert.equal(timelineOf(steps).execution.preparationText, '3 weeks')
  const handedOver = { ...steps, actualHandoverDate: '2026-09-28' }
- assert.equal(timelineOf(handedOver).stage, 1)
+ assert.equal(timelineOf(handedOver).stage, 2, 'preparation after the handover')
  assert.equal(timelineOf(handedOver).initiation.handover, '2026-09-28')
  assert.equal(timelineOf(handedOver).initiation.handoverNote, 'Handed to the execution team')
  const started = { ...handedOver, actualStartDate: '2026-10-12' }
- assert.equal(timelineOf(started).stage, 2)
+ assert.equal(timelineOf(started).stage, 3, 'work on site from the actual start')
  assert.equal(timelineOf(started).delivery.note, 'Set weeks on site in Planning to plan it')
  const planned = { ...started, executionWeeks: 6, plannedEndDate: '2026-11-23' }
  assert.deepEqual(timelineOf(planned).delivery, { end: '2026-11-23', planned: true, note: '6 weeks on site from the actual start', weeks: 6 })
  const over = { ...planned, actualEndDate: '2026-11-20', plannedEndDate: '2026-11-20' }
- assert.equal(timelineOf(over).stage, 3)
+ assert.equal(timelineOf(over).stage, 4, 'every phase done')
  assert.deepEqual(timelineOf(over).delivery, { end: '2026-11-20', planned: false, note: 'Work on site finished', weeks: 6 })
 })
 test('handover warnings are the server’s, shown on the handover', () => {
