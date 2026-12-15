@@ -1,7 +1,8 @@
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { t } from './l10n.mjs'
-const sections = ['notes', 'activity', 'tasks', 'planning', 'files']
+// members and signing feed the header's attention points (attention.js).
+const sections = ['notes', 'activity', 'tasks', 'planning', 'files', 'members', 'signing']
 export function emptyOverview() { return Object.fromEntries(sections.map(key => [key, { loading: true, error: '', data: null }])) }
 async function get(url, params = {}) { return (await axios.get(generateUrl(url), { params })).data }
 function array(value) { if (!Array.isArray(value)) throw new Error('Invalid overview response'); return value }
@@ -27,6 +28,11 @@ export async function readOverviewSection(key, project, context) {
   const data = await get(base + '/files'), tree = data?.files ?? data
   array(tree?.shared); array(tree?.private); return tree
  }
+ case 'members': {
+  const data = await get(base + '/members')
+  array(data?.members); return data
+ }
+ case 'signing': return array((await get(base + '/signing/requests')).requests)
  }
 }
 export default {

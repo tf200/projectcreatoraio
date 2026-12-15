@@ -79,6 +79,7 @@ export function createMockServer({ now = Date.now(), me, context = {} }) {
 		switch (sub) {
 		case '': return ok(project())
 		case '/members': return ok(board().members)
+		case '/signing/requests': return ok({ requests: [signingOf(9131, world).request].filter(Boolean) })
 		case '/deck-access-summary': return ok(board().access)
 		case '/timeline': return ok(board().timeline)
 		case '/timeline/summary': return ok(board().summary)
