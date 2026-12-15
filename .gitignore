@@ -18,3 +18,6 @@
 *mockup*/
 .codex
 codex/
+
+# Stray folders named after an unexpanded variable, such as ${APPDATA}\npm
+/$*
